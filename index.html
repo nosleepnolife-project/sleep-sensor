@@ -1662,7 +1662,7 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom, 0px))}
 
   </section>
 </section></div>
-<div id="page-extras" class="page"><h1 class="page-title">通知・カスタマイズ</h1><section class="card"><h2>プロフィール背景</h2><p class="muted">この端末で表示するホーム画面のアクセントを選べます。</p><div id="backgroundUnlockInfo" class="notice"></div><select id="extraTheme"><option value="default">標準</option><option value="blue">ブルー</option><option value="purple">パープル</option><option value="green">グリーン</option><option value="stars">星空（実績3個）</option><option value="aurora">オーロラ（実績6個）</option><option value="gold">ゴールド（実績10個）</option></select></section><section class="card"><h2>メール通知</h2><p class="muted">指定した時刻に、Googleログイン中のメールアドレスへ就寝リマインダーを送ります。メール送信にはサーバー側のメール通知機能の公開が必要です。</p><label for="extraReminder">メール送信時刻（日本時間）</label><input type="time" id="extraReminder" value="22:00"><label class="check"><input type="checkbox" id="extraReminderEnabled"> メール通知を有効にする</label><button type="button" id="extraEmailSaveBtn">メール通知設定を保存</button><div id="extraReminderStatus" class="notice" style="margin-top:10px">ログインして設定を保存してください。</div></section></div>
+<div id="page-extras" class="page"><h1 class="page-title">通知・カスタマイズ</h1><section class="card"><h2>プロフィール背景</h2><p class="muted">この端末で表示するホーム画面のアクセントを選べます。</p><div id="backgroundUnlockInfo" class="notice"></div><select id="extraTheme"><option value="default">標準</option><option value="blue">ブルー</option><option value="purple">パープル</option><option value="green">グリーン</option><option value="stars">星空（実績3個）</option><option value="aurora">オーロラ（実績6個）</option><option value="gold">ゴールド（実績10個）</option></select></section><section class="card"><h2>メール通知</h2><p class="muted">指定した時刻に、Googleログイン中のメールアドレスへ就寝リマインダーを送ります。設定した時刻にGoogle Apps Scriptからメールを送信します。</p><label for="extraReminder">メール送信時刻（日本時間）</label><input type="time" id="extraReminder" value="22:00"><label class="check"><input type="checkbox" id="extraReminderEnabled"> メール通知を有効にする</label><button type="button" id="extraEmailSaveBtn">メール通知設定を保存</button><div id="extraReminderStatus" class="notice" style="margin-top:10px">ログインして設定を保存してください。</div></section></div>
 
 <!-- SLEEP ARENA: 独立したiframe内で既存ゲームを動かし、NSNLの画面・CSS・JSとの衝突を防ぐ -->
 <div id="page-sleepArena" class="page nsnl-sleep-arena-page">
@@ -11209,17 +11209,22 @@ function extraApplySettings(){
 }
 for(const id of ['extraTheme'])document.getElementById(id).addEventListener('change',()=>{localStorage.setItem(extraSettingKey(),JSON.stringify({theme:document.getElementById('extraTheme').value}));extraApplySettings()});
 for(const id of ['extraReminder','extraReminderEnabled'])document.getElementById(id).addEventListener('change',extraApplySettings);
+const NSNL_REMINDER_WEBAPP_URL='https://script.google.com/macros/s/AKfycbxfowuIv0rDR2NLSEEGVxFAioTWEj1I8sB-92JwnhVHgtVCXQBO91FP6jEaunaq7rZn/exec';
 async function extraSaveEmailReminder(){
  const status=document.getElementById('extraReminderStatus');
  if(!currentUser){status.textContent='メール通知を設定するにはGoogleログインしてください。';return;}
  const time=document.getElementById('extraReminder').value||'22:00';
  const enabled=document.getElementById('extraReminderEnabled').checked;
- if(!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time)){status.textContent='時刻を正しく設定してください。';return;}
+ if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)){status.textContent='時刻を正しく設定してください。';return;}
  try{
+  status.textContent='通知設定を保存しています…';
   await setDoc(doc(db,'users',currentUser.uid),{notificationSettings:{enabled,time,timeZone:'Asia/Tokyo',updatedAt:serverTimestamp()}},{merge:true});
+  const idToken=await currentUser.getIdToken(true);
+  const payload={idToken,enabled,time};
+  await fetch(NSNL_REMINDER_WEBAPP_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});
   const old=JSON.parse(localStorage.getItem(extraSettingKey())||'{}');localStorage.setItem(extraSettingKey(),JSON.stringify({...old,time,enabled}));
-  status.textContent=enabled?`設定を保存しました。${time}（日本時間）に ${currentUser.email||'ログイン中のメールアドレス'} へ送信する設定です。メール送信サーバー機能が公開されると配信されます。`:'メール通知をオフにしました。';
- }catch(e){console.error(e);status.textContent='保存できませんでした。Firestoreの権限と通信状態を確認してください。';}
+  status.textContent=enabled?`設定を保存しました。毎日 ${time}（日本時間）に ${currentUser.email||'ログイン中のメールアドレス'} へ送信する登録を行いました。`:'メール通知をオフにしました。';
+ }catch(e){console.error(e);status.textContent='設定の保存または通知登録に失敗しました。ログイン状態と通信を確認してください。';}
 }
 document.getElementById('extraEmailSaveBtn').addEventListener('click',extraSaveEmailReminder);
 const extraOldShowPage=showPage;showPage=function(name){extraOldShowPage(name);if(name==='insights'||name==='missions')extraRender();if(name==='extras')extraLoadSettings()};
