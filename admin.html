@@ -94,10 +94,21 @@ input:focus,textarea:focus,select:focus{outline:2px solid #8297e8;outline-offset
 <div class="row" style="margin-top:12px"><button id="grantExistingBtn" class="btn secondary">期限未設定の既存ユーザーに7日間付与</button></div><p class="muted">一括付与は、まだ利用期限が登録されていないユーザーだけが対象です。すでに設定された期限は変更しません。</p><div id="accessSummary" class="muted">読み込み中...</div><div id="accessList"></div></section>
 <section id="trashSection" class="card"><div class="section-heading"><div><span class="eyebrow">ARCHIVE</span><h2>ゴミ箱</h2><p class="section-subtitle">公開終了にした利用者です。利用を再開すると通常の一覧に戻ります。</p></div><button id="reloadTrashBtn" class="btn secondary">一覧更新</button></div><div id="trashList"><div class="muted">読み込み中...</div></div></section>
 <section id="resetSection" class="card">
-<h2>利用データの一括リセット</h2>
-<p class="notice">全利用者の測定履歴、改善データ、経験値、実績、獲得済み二つ名、ランキング、友達関係・申請をリセットします。Googleログイン、ユーザーアカウント、ニックネーム・プロフィール、利用期限、お知らせ、管理者設定、二つ名のマスター一覧は削除しません。</p>
-<p class="muted">この操作は取り消せません。各利用者ページにもリセット時刻を記録し、次回ログイン時に端末内の古い利用データが復活しないようにします。</p>
-<button id="resetAppDataBtn" class="btn danger">全部の利用データをリセット</button>
+<h2>データ管理・リセット</h2>
+<div class="notice">リセット対象は利用データのみです。Googleログイン、Firebase UID、ニックネーム・プロフィール、利用権限・アクセス期限、お知らせ、管理者設定、二つ名マスターは保持します。ARENAリセットではRP・装備・3つのビルド・端末内の保存データを初期化し、リセットバージョンを更新して古いデータの再同期を防ぎます。</div>
+<h3>個別ユーザーのリセット</h3>
+<label for="arenaResetUserSearch">ユーザー検索</label>
+<input id="arenaResetUserSearch" placeholder="UID・ニックネーム・メールアドレスで絞り込み">
+<label for="arenaResetUserSelect">対象ユーザー</label>
+<select id="arenaResetUserSelect"><option value="">ユーザー一覧を読み込み中...</option></select>
+<div class="check"><input type="checkbox" id="resetSelectedNsnl" checked><span>NSNL利用データ（測定履歴・XP・実績・二つ名・ランキング・フレンド）</span></div>
+<div class="check"><input type="checkbox" id="resetSelectedArena" checked><span>SLEEP ARENAデータ（RP・装備・ビルド・同期データ）</span></div>
+<button id="resetSelectedUserBtn" class="btn danger">選択ユーザーをリセット</button>
+<div id="resetSelectedUserStatus" class="muted" style="margin-top:10px"></div>
+<hr style="border:0;border-top:1px solid #343842;margin:22px 0">
+<h3>全ユーザーのリセット</h3>
+<p class="muted">全ユーザーのNSNL利用データとSLEEP ARENAデータを初期化します。アカウントそのものは削除しません。取り消しできないため、実行前に対象人数を確認してください。</p>
+<button id="resetAppDataBtn" class="btn danger">全ユーザーのNSNL + SLEEP ARENAデータをリセット</button>
 <div id="resetAppDataStatus" class="muted" style="margin-top:10px"></div>
 </section>
 <section id="titlesSection" class="card"><h2>二つ名管理</h2><p class="muted">前半と後半を別々に登録できます。利用者は獲得済みの前半・後半を自由に組み合わせられます。</p><input type="hidden" id="titleEditId"><div class="grid"><div><label>種類</label><select id="titleType"><option value="front">前半</option><option value="back">後半</option></select></div><div><label>二つ名</label><input id="titleName" placeholder="例：不屈の"></div><div><label>レア度</label><select id="titleRarity"><option value="normal">通常</option><option value="rare">レア</option><option value="epic">エピック</option><option value="legendary">伝説</option></select></div><div><label>解放条件の実績ID</label><input id="unlockAchievementId" placeholder="例：streak_7"></div></div><label>公開状態</label><div class="check"><input type="checkbox" id="titleActive" checked><span>利用者側で使用可能</span></div><div class="row"><button id="saveTitleBtn" class="btn">二つ名を保存</button><button id="cancelTitleBtn" class="btn secondary hidden">編集をキャンセル</button></div><h3>登録済み二つ名</h3><div id="titleList"></div></section>
@@ -118,8 +129,9 @@ input:focus,textarea:focus,select:focus{outline:2px solid #8297e8;outline-offset
 import {initializeApp} from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
 import {getFirestore,collection,getDocs,getDoc,doc,setDoc,addDoc,updateDoc,deleteDoc,query,where,serverTimestamp,Timestamp,writeBatch} from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
-const firebaseConfig={apiKey:"AIzaSyBhfOVk4K5Ybjji16b1ZKRqXd1UJGypH9Y",authDomain:"sleep-sensor-af01f.firebaseapp.com",projectId:"sleep-sensor-af01f",storageBucket:"sleep-sensor-af01f.firebasestorage.app",messagingSenderId:"86707291255",appId:"1:86707291255:web:01e2e67fa63c3513503272"};
-const ADMIN_EMAIL="kawamata.sousuke@ryugasaki1-h.ibk.ed.jp";const app=initializeApp(firebaseConfig);const auth=getAuth(app);const db=getFirestore(app);const provider=new GoogleAuthProvider();const $=id=>document.getElementById(id);
+import {getDatabase,ref as rtdbRef,set as rtdbSet} from "https://www.gstatic.com/firebasejs/12.18.0/firebase-database.js";
+const firebaseConfig={apiKey:"AIzaSyBhfOVk4K5Ybjji16b1ZKRqXd1UJGypH9Y",authDomain:"sleep-sensor-af01f.firebaseapp.com",databaseURL:"https://sleep-sensor-af01f-default-rtdb.firebaseio.com",projectId:"sleep-sensor-af01f",storageBucket:"sleep-sensor-af01f.firebasestorage.app",messagingSenderId:"86707291255",appId:"1:86707291255:web:01e2e67fa63c3513503272"};
+const ADMIN_EMAIL="kawamata.sousuke@ryugasaki1-h.ibk.ed.jp";const app=initializeApp(firebaseConfig);const auth=getAuth(app);const db=getFirestore(app);const rtdb=getDatabase(app);const provider=new GoogleAuthProvider();const $=id=>document.getElementById(id);
 let cachedUsers=[],cachedGrants=new Map(),cachedProfiles=new Map(),cachedRankingUsers=new Map(),cachedTerminations=new Map();
 // v38: 利用者側v45と同じ二つ名ID→日本語表示名の解決
 const achievementTitleNames={'first':'眠りの','seven':'探究者','score90':'黄金の','improve10':'改革者','thirty':'継続する','score100':'伝説','improve20':'飛躍する','level5':'睡眠王'};
@@ -209,31 +221,63 @@ async function loadDashboard(){
 }
 
 /* 利用期限管理: usersだけでなくaccessGrants/publicProfilesに存在するUIDも一覧化 */
-async function loadAccessUsers(){try{$("accessSummary").textContent="読み込み中...";const [usersSnap,grantsSnap,profilesSnap,rankingSnap,terminationSnap]=await Promise.all([getDocs(collection(db,"users")),getDocs(collection(db,"accessGrants")),getDocs(collection(db,"publicProfiles")),getDocs(collection(db,"ranking")),getDocs(collection(db,"accessTerminations"))]);cachedTerminations=new Map(terminationSnap.docs.map(d=>[d.id,d.data()]));const byUid=new Map();for(const s of [usersSnap,grantsSnap,profilesSnap,rankingSnap])for(const d of s.docs){const old=byUid.get(d.id)||{uid:d.id};byUid.set(d.id,{...old,...(s===usersSnap?{userData:d.data()}:s===grantsSnap?{grantData:d.data()}:s===profilesSnap?{profileData:d.data()}: {rankingData:d.data()})})}cachedUsers=[...byUid.values()].map(x=>({uid:x.uid,...(x.userData||{}),_grantData:x.grantData||null,_profileData:x.profileData||null,_rankingData:x.rankingData||null}));cachedGrants=new Map(grantsSnap.docs.map(d=>[d.id,d.data()]));cachedProfiles=new Map(profilesSnap.docs.map(d=>[d.id,d.data()]));cachedRankingUsers=new Map(usersSnap.docs.map(d=>[d.id,d.data()]));renderAccessUsers()}catch(e){$("accessSummary").textContent="読み込みに失敗しました。";msg("利用期限一覧を取得できませんでした："+e.message,"error")}}
+async function loadAccessUsers(){try{$("accessSummary").textContent="読み込み中...";const [usersSnap,grantsSnap,profilesSnap,rankingSnap,terminationSnap]=await Promise.all([getDocs(collection(db,"users")),getDocs(collection(db,"accessGrants")),getDocs(collection(db,"publicProfiles")),getDocs(collection(db,"ranking")),getDocs(collection(db,"accessTerminations"))]);cachedTerminations=new Map(terminationSnap.docs.map(d=>[d.id,d.data()]));const byUid=new Map();for(const s of [usersSnap,grantsSnap,profilesSnap,rankingSnap])for(const d of s.docs){const old=byUid.get(d.id)||{uid:d.id};byUid.set(d.id,{...old,...(s===usersSnap?{userData:d.data()}:s===grantsSnap?{grantData:d.data()}:s===profilesSnap?{profileData:d.data()}: {rankingData:d.data()})})}cachedUsers=[...byUid.values()].map(x=>({uid:x.uid,...(x.userData||{}),_grantData:x.grantData||null,_profileData:x.profileData||null,_rankingData:x.rankingData||null}));cachedGrants=new Map(grantsSnap.docs.map(d=>[d.id,d.data()]));cachedProfiles=new Map(profilesSnap.docs.map(d=>[d.id,d.data()]));cachedRankingUsers=new Map(usersSnap.docs.map(d=>[d.id,d.data()]));renderAccessUsers();renderArenaResetUserOptions()}catch(e){$("accessSummary").textContent="読み込みに失敗しました。";msg("利用期限一覧を取得できませんでした："+e.message,"error")}}
 function renderAccessUsers(){const term=$("accessSearch").value.trim().toLowerCase();const rows=cachedUsers.filter(u=>{const pub=cachedProfiles.get(u.uid)||{},rank=u._rankingData||{};return [u.uid,u.rankingName,u.displayName,u.name,u.email,u.friendId,pub.rankingName,pub.displayName,pub.name,pub.friendId,rank.rankingName,rank.displayName,rank.name].join(" ").toLowerCase().includes(term)});$("accessSummary").textContent=`表示 ${rows.length}人 / 全${cachedUsers.length}人（users・accessGrants・publicProfiles・ranking を統合）`;$("accessList").innerHTML=rows.length?rows.map(u=>{const grant=cachedGrants.get(u.uid),status=accessStatus(grant),pub=cachedProfiles.get(u.uid)||{};return `<div class="item"><strong>${esc(userName(u.uid,u))}</strong><div class="muted">UID: ${esc(u.uid)}</div><div class="muted">フレンドID: ${esc(u.friendId||pub.friendId||"-")}</div><div style="margin-top:7px"><span class="badge ${status.cls}">${esc(status.label)}</span></div><div class="muted" style="margin-top:5px">有効期限: ${grant?.unlimited===true?"無期限":dateText(grant?.expiresAt)}</div><div class="row" style="margin-top:9px"><button class="btn secondary small" data-user-detail="${esc(u.uid)}">詳細を見る</button><button class="btn danger small" data-end-user="${esc(u.uid)}">公開を終了</button><button class="btn secondary small" data-ranking-visibility="${esc(u.uid)}" data-hide="${u._rankingData?.hiddenFromRanking===true?"false":"true"}">${u._rankingData?.hiddenFromRanking===true?"ランキング再表示":"ランキング非表示"}</button><button class="btn danger small" data-reset-user="${esc(u.uid)}">利用データ削除</button></div><div class="access-box"><div class="muted">利用期限を変更</div><div class="access-actions"><button class="btn small" data-grant="${esc(u.uid)}" data-days="1">1日</button><button class="btn small" data-grant="${esc(u.uid)}" data-days="7">7日</button><button class="btn small" data-grant="${esc(u.uid)}" data-days="30">30日</button><button class="btn secondary small" data-grant="${esc(u.uid)}" data-days="unlimited">無期限</button></div><div class="access-date"><div><label>指定日まで</label><input type="datetime-local" data-date="${esc(u.uid)}"></div><button class="btn secondary small" data-custom="${esc(u.uid)}">設定</button></div></div></div>`}).join(""):'<div class="muted">該当ユーザーはいません。</div>';document.querySelectorAll("[data-grant]").forEach(b=>b.onclick=()=>setAccess(b.dataset.grant,b.dataset.days));document.querySelectorAll("[data-custom]").forEach(b=>b.onclick=()=>{const uid=b.dataset.custom,input=[...document.querySelectorAll("[data-date]")].find(x=>x.dataset.date===uid);if(!input||!input.value){msg("有効期限を指定してください。","error");return}const date=new Date(input.value);if(Number.isNaN(date.getTime())||date.getTime()<=Date.now()){msg("未来の日時を指定してください。","error");return}setAccess(uid,"custom",date)});document.querySelectorAll("[data-ranking-visibility]").forEach(b=>b.onclick=()=>toggleRankingVisibility(b.dataset.rankingVisibility,b.dataset.hide==="true").then(()=>loadAccessUsers()));document.querySelectorAll("[data-user-detail]").forEach(b=>b.onclick=()=>showUserDetail(b.dataset.userDetail));document.querySelectorAll("[data-end-user]").forEach(b=>b.onclick=()=>endUserPublication(b.dataset.endUser));document.querySelectorAll("[data-reset-user]").forEach(b=>b.onclick=()=>resetOneUser(b.dataset.resetUser))}
 async function setAccess(uid,mode,customDate=null){if(!isAdmin(auth.currentUser))return;const u=cachedUsers.find(x=>x.uid===uid);if(!u)return;let expiresAt=null,unlimited=false;if(mode==="unlimited")unlimited=true;else if(mode==="custom")expiresAt=customDate;else{const days=Number(mode);if(![1,7,30].includes(days))return;expiresAt=new Date(Date.now()+days*86400000)}const description=unlimited?"無期限":dateText(expiresAt);if(!confirm(`${userName(uid,u)} の利用期限を ${description} に設定しますか？`))return;try{const ref=doc(db,"accessGrants",uid),existing=await getDoc(ref);const payload={uid,unlimited,expiresAt:unlimited?null:Timestamp.fromDate(expiresAt),updatedAt:serverTimestamp(),updatedBy:auth.currentUser.uid};if(!existing.exists()){payload.createdAt=serverTimestamp();payload.createdBy=auth.currentUser.uid}await setDoc(ref,payload,{merge:true});msg("利用期限を変更しました。","success");await Promise.all([loadAccessUsers(),loadDashboard()])}catch(e){msg("利用期限の変更に失敗しました："+e.message,"error")}}
 $("accessSearchBtn").onclick=renderAccessUsers;$("accessSearch").addEventListener("keydown",e=>{if(e.key==="Enter")renderAccessUsers()});$("accessReloadBtn").onclick=loadAccessUsers;
 $("grantExistingBtn").onclick=async()=>{if(!isAdmin(auth.currentUser))return;const targets=cachedUsers.filter(u=>!cachedGrants.has(u.uid));if(!targets.length){msg("期限未設定のユーザーはいません。","success");return}if(!confirm(`${targets.length}人に、現在から7日間の利用期限を付与します。よろしいですか？`))return;const btn=$("grantExistingBtn");btn.disabled=true;let success=0,failed=0;try{for(const u of targets){try{const ref=doc(db,"accessGrants",u.uid),latest=await getDoc(ref);if(latest.exists())continue;await setDoc(ref,{uid:u.uid,unlimited:false,expiresAt:Timestamp.fromDate(new Date(Date.now()+7*86400000)),createdAt:serverTimestamp(),updatedAt:serverTimestamp(),createdBy:auth.currentUser.uid,updatedBy:auth.currentUser.uid});success++}catch(e){console.error(e);failed++}}await Promise.all([loadAccessUsers(),loadDashboard()]);msg(`${success}人に7日間の期限を付与しました。失敗: ${failed}人`,failed?"error":"success")}finally{btn.disabled=false}};
-/* 全利用者の利用データ一括リセット（ログイン・プロフィール・利用期限・管理設定は保持） */
+function renderArenaResetUserOptions(){
+ const select=$("arenaResetUserSelect"),term=($("arenaResetUserSearch")?.value||"").trim().toLowerCase();
+ if(!select)return;
+ const rows=cachedUsers.filter(u=>{
+  const pub=cachedProfiles.get(u.uid)||{};
+  return [u.uid,u.rankingName,u.displayName,u.name,u.email,pub.rankingName,pub.displayName,pub.name,pub.email].join(" ").toLowerCase().includes(term);
+ }).sort((a,b)=>userName(a.uid,a).localeCompare(userName(b.uid,b),"ja"));
+ const previous=select.value;
+ select.innerHTML='<option value="">対象ユーザーを選択してください</option>'+rows.map(u=>`<option value="${esc(u.uid)}">${esc(userName(u.uid,u))} / ${esc(u.uid)}</option>`).join("");
+ if(rows.some(u=>u.uid===previous))select.value=previous;
+}
+$("arenaResetUserSearch").addEventListener("input",renderArenaResetUserOptions);
+$("resetSelectedUserBtn").onclick=async()=>{
+ if(!isAdmin(auth.currentUser))return;
+ const uid=$("arenaResetUserSelect").value;
+ if(!uid){msg("リセットするユーザーを選択してください。","error");return}
+ const includeNsnl=$("resetSelectedNsnl").checked;
+ const includeArena=$("resetSelectedArena").checked;
+ if(!includeNsnl&&!includeArena){msg("リセット対象を1つ以上選択してください。","error");return}
+ $("resetSelectedUserBtn").disabled=true;
+ $("resetSelectedUserStatus").textContent="リセット処理中...";
+ try{
+  await resetOneUser(uid,{includeNsnl,includeArena});
+  $("resetSelectedUserStatus").textContent="選択したユーザーのリセット処理が完了しました。";
+ }catch(e){
+  $("resetSelectedUserStatus").textContent="リセットに失敗しました："+e.message;
+ }finally{$("resetSelectedUserBtn").disabled=false}
+};
+
+/* 全利用者のNSNL + SLEEP ARENAデータ一括リセット（アカウント・プロフィール・利用期限は保持） */
 $("resetAppDataBtn").onclick=async()=>{
  if(!isAdmin(auth.currentUser))return;
- const typed=prompt("全利用者の利用データをリセットします。\n続行するには RESET と入力してください。");
+ const typed=prompt("全ユーザーのNSNL利用データとSLEEP ARENAデータをリセットします。\n続行するには RESET と入力してください。");
  if(typed!=="RESET"){if(typed!==null)msg("入力が一致しないため、リセットを中止しました。","error");return}
- if(!confirm("最終確認：測定履歴・実績・ランキング・友達関係などを全利用者分リセットします。この操作は元に戻せません。実行しますか？"))return;
+ if(!confirm(`最終確認：全ユーザー ${cachedUsers.length} 人を対象に、測定履歴・XP・実績・ランキング・友達関係・ARENA RP・装備・ビルドを初期化します。Googleログイン・UID・プロフィール・利用期限は保持します。実行しますか？`))return;
  const btn=$("resetAppDataBtn"),status=$("resetAppDataStatus");
- btn.disabled=true;status.textContent="データを確認しています...";
+ btn.disabled=true;status.textContent="FirestoreとRealtime Databaseの対象データを確認しています...";
  try{
   const [usersSnap,rankingSnap,requestsSnap]=await Promise.all([
    getDocs(collection(db,"users")),getDocs(collection(db,"ranking")),getDocs(collection(db,"friendRequests"))
   ]);
   const actions=[];
   for(const u of usersSnap.docs){
+   const old=u.data()||{};
    actions.push({type:"set",ref:doc(db,"users",u.id),data:{
     xp:0,lastXPGain:0,history:[],achievements:[],
     unlockedTitlePrefixes:[],unlockedTitleSuffixes:[],
     equippedTitlePrefix:"",equippedTitleSuffix:"",
     improvement:{baselineReady:false,baselineScore:null,baselineStartAt:null,baselineEndAt:null,currentAverage:null,improvementRate:null},
-    lastAnalysis:null,resetDataAt:serverTimestamp(),updatedAt:serverTimestamp()
+    lastAnalysis:null,resetDataAt:serverTimestamp(),
+    arenaResetVersion:Math.max(0,Number(old.arenaResetVersion)||0)+1,
+    arenaResetAt:serverTimestamp(),updatedAt:serverTimestamp()
    }});
    for(const sub of ["measurements","friends"]){
     const subSnap=await getDocs(collection(db,"users",u.id,sub));
@@ -246,16 +290,35 @@ $("resetAppDataBtn").onclick=async()=>{
   for(const action of actions){
    if(action.type==="set")batch.set(action.ref,action.data,{merge:true});else batch.delete(action.ref);
    count++;done++;
-   if(count>=400){await batch.commit();batch=writeBatch(db);count=0;status.textContent=`処理中... ${done} / ${actions.length}`;}
+   if(count>=400){await batch.commit();batch=writeBatch(db);count=0;status.textContent=`Firestore処理中... ${done} / ${actions.length}`;}
   }
   if(count)await batch.commit();
-  status.textContent=`完了：利用者 ${usersSnap.size} 人、ランキング ${rankingSnap.size} 件、友達申請 ${requestsSnap.size} 件を処理しました。`;
-  msg("全利用者の利用データをリセットしました。アカウント・プロフィール・利用期限・管理設定は保持しています。","success");
-  await loadAll();
+
+  let rtdbSuccess=0,rtdbFailed=0;
+  const rtdbTargets=usersSnap.docs.map(d=>d.id);
+  const resetUsersByUid=new Map(usersSnap.docs.map(d=>[d.id,d.data()||{}]));
+  for(let i=0;i<rtdbTargets.length;i+=20){
+   const group=rtdbTargets.slice(i,i+20);
+   const results=await Promise.allSettled(group.flatMap(uid=>{
+    const old=resetUsersByUid.get(uid)||{};
+    const version=Math.max(0,Number(old.arenaResetVersion)||0)+1;
+    const name=String(old.rankingName||old.displayName||old.name||old.email||"プレイヤー");
+    const resetRecord={uid,deviceUid:uid,name,rp:0,color:"#ffffff",orn:"moon",items:[],updatedAt:Date.now(),arenaResetVersion:version};
+    return [
+     rtdbSet(rtdbRef(rtdb,`sa_async_players/${uid}`),resetRecord),
+     rtdbSet(rtdbRef(rtdb,`async_builds/${uid}`),resetRecord)
+    ];
+   }));
+   for(const result of results){if(result.status==="fulfilled")rtdbSuccess++;else{rtdbFailed++;console.error("ARENA RTDB reset failed:",result.reason)}}
+   status.textContent=`Realtime Database処理中... ${Math.min(i+group.length,rtdbTargets.length)} / ${rtdbTargets.length}人`;
+  }
+  status.textContent=`完了：Firestore ${usersSnap.size}人、ランキング ${rankingSnap.size}件、友達申請 ${requestsSnap.size}件。Realtime Database ${rtdbSuccess}パス成功 / ${rtdbFailed}パス失敗。`;
+  msg(rtdbFailed?`NSNLとARENAのFirestoreリセットは完了しましたが、Realtime Databaseで${rtdbFailed}パス失敗しました。Rulesと権限を確認してください。`:"全ユーザーのNSNL + SLEEP ARENAデータをリセットしました。アカウント・プロフィール・利用期限は保持しています。",rtdbFailed?"error":"success");
+  await Promise.allSettled([loadAccessUsers(),loadDashboard(),loadRanking(),loadFriendRequests()]);
  }catch(e){
-  console.error("一括リセット失敗",e);
-  status.textContent="リセットに失敗しました。Firestoreのルール・権限を確認してください。";
-  msg("利用データのリセットに失敗しました："+e.message,"error");
+  console.error("全体リセット失敗",e);
+  status.textContent="失敗："+e.message;
+  msg("全体リセットに失敗しました。一部だけ処理された可能性があります："+e.message,"error");
  }finally{btn.disabled=false}
 };
 
@@ -367,51 +430,75 @@ async function showUserDetail(uid){
   </div>
   <div class="row" style="margin:18px 0"><button class="btn danger" id="detailResetUserBtn">このユーザーの利用データを削除</button></div><h3>最近の測定履歴（最大20件）</h3>${history||'<div class="muted">測定履歴はありません。</div>'}
   <p class="muted">表示される項目はFirestoreに保存されているデータに限られます。未保存の項目は「-」になります。</p>`;
-  $("detailResetUserBtn").onclick=()=>resetOneUser(uid);
+  $("detailResetUserBtn").onclick=()=>resetOneUser(uid).catch(()=>{});
  }catch(e){console.error("ユーザー詳細取得エラー",e);content.innerHTML=`<div class="notice error">ユーザー詳細を取得できませんでした：${esc(e.message)}</div>`}
 }
 
 /* 個別利用データ初期化。Authアカウントとプロフィール、期限は保持。 */
-async function resetOneUser(uid){
+async function resetOneUser(uid,{includeNsnl=true,includeArena=true}={}){
  if(!isAdmin(auth.currentUser))return;
  const u=cachedUsers.find(x=>x.uid===uid)||{};
  const name=userName(uid,u);
  if(uid===auth.currentUser.uid){msg("管理者自身の利用データはこの画面から削除できません。","error");return}
- const typed=prompt(`対象: ${name}\nUID: ${uid}\n\n測定履歴・XP・実績・ランキング・友達関係を初期化します。\nGoogleアカウント、プロフィール、利用期限は残ります。\n実行するには対象のUIDを正確に入力してください。`);
+ const scope=[includeNsnl?"NSNL利用データ":"",includeArena?"SLEEP ARENAデータ":""].filter(Boolean).join(" + ");
+ const typed=prompt(`対象: ${name}\nUID: ${uid}\n\nリセット対象: ${scope}\nGoogleアカウント、Firebase UID、プロフィール、利用期限は保持します。\n実行するには対象のUIDを正確に入力してください。`);
  if(typed!==uid){if(typed!==null)msg("UIDが一致しないため中止しました。","error");return}
- if(!confirm(`最終確認: ${name} の利用データを削除します。元に戻せません。続行しますか？`))return;
- const buttons=[...document.querySelectorAll("[data-reset-user],#detailResetUserBtn")];
+ if(!confirm(`最終確認: ${name} の ${scope} を初期化します。元に戻せません。続行しますか？`))return;
+ const buttons=[...document.querySelectorAll("[data-reset-user],#detailResetUserBtn,#resetSelectedUserBtn")];
  buttons.forEach(b=>b.disabled=true);
  try{
-  const [measurements,friends,requests,ranking]=await Promise.all([
-   getDocs(collection(db,"users",uid,"measurements")),
-   getDocs(collection(db,"users",uid,"friends")),
-   getDocs(collection(db,"friendRequests")),
+  const [userSnap,measurements,friends,requests,ranking]=await Promise.all([
+   getDoc(doc(db,"users",uid)),
+   includeNsnl?getDocs(collection(db,"users",uid,"measurements")):Promise.resolve({docs:[],size:0}),
+   includeNsnl?getDocs(collection(db,"users",uid,"friends")):Promise.resolve({docs:[],size:0}),
+   includeNsnl?getDocs(collection(db,"friendRequests")):Promise.resolve({docs:[]} ),
    getDoc(doc(db,"ranking",uid))
   ]);
+  const oldUser=userSnap.exists()?userSnap.data():{};
   const actions=[];
-  measurements.forEach(d=>actions.push({ref:d.ref}));
-  friends.forEach(d=>actions.push({ref:d.ref}));
-  requests.forEach(d=>{const v=d.data();if(v.fromUid===uid||v.toUid===uid)actions.push({ref:d.ref})});
-  if(ranking.exists())actions.push({ref:ranking.ref});
-  actions.push({ref:doc(db,"users",uid),data:{
+  if(includeNsnl){
+   measurements.forEach(d=>actions.push({ref:d.ref}));
+   friends.forEach(d=>actions.push({ref:d.ref}));
+   requests.forEach(d=>{const v=d.data();if(v.fromUid===uid||v.toUid===uid)actions.push({ref:d.ref})});
+   if(ranking.exists())actions.push({ref:ranking.ref});
+  }else if(includeArena&&ranking.exists()){
+   actions.push({ref:ranking.ref,data:{uid,arenaRp:0,updatedAt:serverTimestamp()}});
+  }
+  const userPatch={updatedAt:serverTimestamp()};
+  if(includeNsnl)Object.assign(userPatch,{
    xp:0,lastXPGain:0,history:[],achievements:[],
    unlockedTitlePrefixes:[],unlockedTitleSuffixes:[],
    equippedTitlePrefix:"",equippedTitleSuffix:"",
    improvement:{baselineReady:false,baselineScore:null,baselineStartAt:null,baselineEndAt:null,currentAverage:null,improvementRate:null},
-   lastAnalysis:null,resetDataAt:serverTimestamp(),updatedAt:serverTimestamp()
-  }});
+   lastAnalysis:null,resetDataAt:serverTimestamp()
+  });
+  if(includeArena)Object.assign(userPatch,{
+   arenaResetVersion:Math.max(0,Number(oldUser.arenaResetVersion)||0)+1,
+   arenaResetAt:serverTimestamp()
+  });
+  actions.push({ref:doc(db,"users",uid),data:userPatch});
   for(let i=0;i<actions.length;i+=400){
    const batch=writeBatch(db);
    for(const a of actions.slice(i,i+400)){if(a.data)batch.set(a.ref,a.data,{merge:true});else batch.delete(a.ref)}
    await batch.commit();
   }
-  msg(`${name} の利用データを初期化しました。測定 ${measurements.size}件、フレンド ${friends.size}件、関連申請 ${actions.length-measurements.size-friends.size-(ranking.exists()?1:0)-1}件を処理しました。`,"success");
+  let rtdbResults=[];
+  if(includeArena){
+   rtdbResults=await Promise.allSettled([
+    rtdbSet(rtdbRef(rtdb,`sa_async_players/${uid}`),{uid,deviceUid:uid,name,rp:0,color:"#ffffff",orn:"moon",items:[],updatedAt:Date.now(),arenaResetVersion:Math.max(0,Number(oldUser.arenaResetVersion)||0)+1}),
+    rtdbSet(rtdbRef(rtdb,`async_builds/${uid}`),{uid,deviceUid:uid,name,rp:0,color:"#ffffff",orn:"moon",items:[],updatedAt:Date.now(),arenaResetVersion:Math.max(0,Number(oldUser.arenaResetVersion)||0)+1})
+   ]);
+  }
+  const rtdbFailed=rtdbResults.filter(x=>x.status==="rejected").length;
+  if(includeArena&&rtdbFailed)throw new Error(`Firestoreは更新しましたが、Realtime Databaseの初期化書き込みが${rtdbFailed}パス失敗しました。Rulesを確認してください。`);
+  const relatedRequests=includeNsnl?requests.docs.filter(d=>{const v=d.data();return v.fromUid===uid||v.toUid===uid}).length:0;
+  msg(`${name} の ${scope} を初期化しました。測定 ${measurements.size}件、フレンド ${friends.size}件、関連申請 ${relatedRequests}件、ARENA RTDB ${rtdbResults.length}パスを初期状態へ更新しました。`,"success");
   $("userDetailPanel").classList.add("hidden");
   await Promise.allSettled([loadAccessUsers(),loadDashboard(),loadRanking(),loadFriendRequests()]);
  }catch(e){
   console.error("個別リセット失敗",e);
-  msg("個別データ削除に失敗しました。一部だけ処理された可能性があります: "+e.message,"error");
+  msg("個別リセットに失敗しました。一部だけ処理された可能性があります: "+e.message,"error");
+  throw e;
  }finally{buttons.forEach(b=>b.disabled=false)}
 }
 async function toggleUserDisabled(uid,disabled){try{await setDoc(doc(db,"users",uid),{disabled},{merge:true});await setDoc(doc(db,"publicProfiles",uid),{disabled},{merge:true});$("searchUserBtn").click();msg(disabled?"利用停止にしました":"利用停止を解除しました","success")}catch(e){msg("変更に失敗しました："+e.message,"error")}}
