@@ -11220,8 +11220,31 @@ async function extraSaveEmailReminder(){
   status.textContent='通知設定を保存しています…';
   await setDoc(doc(db,'users',currentUser.uid),{notificationSettings:{enabled,time,timeZone:'Asia/Tokyo',updatedAt:serverTimestamp()}},{merge:true});
   const idToken=await currentUser.getIdToken(true);
-  const payload={idToken,enabled,time};
-  await fetch(NSNL_REMINDER_WEBAPP_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});
+const payload={idToken,enabled,time};
+
+let frame=document.getElementById('nsnlReminderFrame');
+if(!frame){
+  frame=document.createElement('iframe');
+  frame.id='nsnlReminderFrame';
+  frame.name='nsnlReminderFrame';
+  frame.style.display='none';
+  document.body.appendChild(frame);
+}
+
+const form=document.createElement('form');
+form.method='POST';
+form.action=NSNL_REMINDER_WEBAPP_URL;
+form.target='nsnlReminderFrame';
+
+const input=document.createElement('input');
+input.type='hidden';
+input.name='payload';
+input.value=JSON.stringify(payload);
+form.appendChild(input);
+
+document.body.appendChild(form);
+form.submit();
+form.remove();
   const old=JSON.parse(localStorage.getItem(extraSettingKey())||'{}');localStorage.setItem(extraSettingKey(),JSON.stringify({...old,time,enabled}));
   status.textContent=enabled?`設定を保存しました。毎日 ${time}（日本時間）に ${currentUser.email||'ログイン中のメールアドレス'} へ送信する登録を行いました。`:'メール通知をオフにしました。';
  }catch(e){console.error(e);status.textContent='設定の保存または通知登録に失敗しました。ログイン状態と通信を確認してください。';}
