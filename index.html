@@ -1134,11 +1134,29 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom, 0px))}
 .announcement-message.is-collapsed{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;line-clamp:5;overflow:hidden}
 .announcement-toggle{display:none;margin:8px 0 0;padding:7px 12px;background:#303030;color:#fff;font-size:13px;border:1px solid #505050}
 .announcement-toggle.is-visible{display:inline-block}
+
+/* 管理者による公開終了 */
+.publication-ended-screen{
+  position:fixed;inset:0;z-index:30000;display:none;
+  align-items:center;justify-content:center;padding:24px;
+  background:#111;color:#fff;text-align:center;
+}
+.publication-ended-screen.open{display:flex}
+.publication-ended-message{width:min(560px,100%);padding:34px 24px;
+  border:1px solid #333;border-radius:18px;background:#181818}
+.publication-ended-message h1{font-size:clamp(22px,5vw,30px);margin:0 0 18px}
+.publication-ended-message p{color:#ccc;line-height:2;margin:0}
 </style>
 </head>
 
 
 <body>
+<div id="publicationEndedScreen" class="publication-ended-screen" role="alert" aria-live="assertive">
+  <div class="publication-ended-message">
+    <h1>公開は終了しました。</h1>
+    <p>ご利用ありがとうございました。</p>
+  </div>
+</div>
 
 
 <div id="menuOverlay" class="menu-overlay"></div>
@@ -2934,6 +2952,50 @@ const auth=getAuth(app);
 
 const db=getFirestore(app);
 
+// 管理者による公開終了状態を監視する
+let publicationEndUnsubscribe=null;
+let publicationEnded=false;
+function showPublicationEnded(){
+  publicationEnded=true;
+  const screen=document.getElementById("publicationEndedScreen");
+  if(screen)screen.classList.add("open");
+  document.body.style.overflow="hidden";
+}
+function hidePublicationEnded(){
+  publicationEnded=false;
+  const screen=document.getElementById("publicationEndedScreen");
+  if(screen)screen.classList.remove("open");
+  document.body.style.overflow="";
+}
+async function watchPublicationStatus(user){
+  if(publicationEndUnsubscribe){
+    publicationEndUnsubscribe();
+    publicationEndUnsubscribe=null;
+  }
+  hidePublicationEnded();
+  if(!user)return false;
+  const terminationRef=doc(db,"accessTerminations",user.uid);
+  try{
+    const initial=await getDoc(terminationRef);
+    if(currentUser?.uid!==user.uid)return true;
+    if(initial.exists()){
+      showPublicationEnded();
+      return true;
+    }
+    publicationEndUnsubscribe=onSnapshot(terminationRef,snap=>{
+      if(currentUser?.uid!==user.uid)return;
+      if(snap.exists())showPublicationEnded();
+    },error=>{
+      console.error("公開終了状態の監視に失敗しました:",error);
+    });
+    return false;
+  }catch(error){
+    console.error("公開終了状態の確認に失敗しました:",error);
+    // 確認できない場合は通常の利用を続ける。Firestoreルールで本人の読み取りを許可すること。
+    return false;
+  }
+}
+
 
 const provider=new GoogleAuthProvider();
 
@@ -4333,7 +4395,11 @@ onAuthStateChanged(
         "Googleアカウントでログイン中";
 
 
+      const hasEnded=await watchPublicationStatus(user);
+      if(currentUser?.uid!==user.uid)return;
+      if(hasEnded)return;
       await ensureAccessGrant();
+      if(publicationEnded)return;
       await loadFromFirestore();
       await loadTitleParts();
 
@@ -4361,6 +4427,8 @@ onAuthStateChanged(
 
 
     }else{
+      if(publicationEndUnsubscribe){publicationEndUnsubscribe();publicationEndUnsubscribe=null;}
+      hidePublicationEnded();
       accessGrant=null;accessChecked=false;updateAccessUI();
       resetDataState();
       loadLocal();
