@@ -12,6 +12,20 @@
 
 
 <style>
+.access-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margi<!DOCTYPE html>
+<html lang="ja">
+<head>
+<link rel="icon" href="./favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="192x192" href="./favicon-192.png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="theme-color" content="#111">
+<title>No Sleep No Life v33</title>
+
+
+<style>
 .access-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 .access-summary strong{font-size:1.05rem}
 .access-summary span,.access-meter-caption{font-size:.85rem;color:#aaa}
@@ -3162,6 +3176,14 @@ let soundQuietSamples=0;
 
 let movementScoreTotal=0;
 
+// 睡眠段階推定用（1秒ごとに体動を集計し、1分単位で分類）
+let latestMotionIntensity=null;
+let motionSampleTimer=null;
+let epochStartedAt=0;
+let epochMovement=0;
+let epochSamples=0;
+let epochSoundStart=0;
+let sleepStages={deep:0,mid:0,light:0};
 
 let graphData=[];
 
@@ -6256,7 +6278,13 @@ function resetMeasurementValues(){
 
 
   movementScoreTotal=0;
-
+  latestMotionIntensity=null;
+  if(motionSampleTimer){clearInterval(motionSampleTimer);motionSampleTimer=null;}
+  epochStartedAt=0;
+  epochMovement=0;
+  epochSamples=0;
+  epochSoundStart=0;
+  sleepStages={deep:0,mid:0,light:0};
 
   graphData=[];
 
@@ -6530,28 +6558,12 @@ function startMotion(){
       diff;
 
 
-    if(diff<0.25){
+    latestMotionIntensity=diff;
 
-
-      stillSeconds+=0.5;
-
-
-    }else if(diff<1.2){
-
-
-      smallSeconds+=0.5;
-
-
-    }else{
-
-
+    if(diff>=0.75){
       sleepLastBigMove=Date.now();
       document.getElementById("sleepCurtain").classList.remove("blackout");
-      largeSeconds+=0.5;
-
-
     }
-
 
     graphData.push({
 
@@ -6626,6 +6638,63 @@ function startMotion(){
 
 
 
+
+function finalizeSleepEpoch(endedAt=Date.now()){
+  if(!epochStartedAt) return;
+  const durationSeconds=Math.max(0,(endedAt-epochStartedAt)/1000);
+  if(durationSeconds<=0) return;
+
+  const coverage=durationSeconds>0?epochSamples/durationSeconds:0;
+  const avg=epochSamples>0?epochMovement/epochSamples:Infinity;
+  const epochSoundEvents=Math.max(0,soundEvents-epochSoundStart);
+
+  let stage="light";
+  if(coverage<0.5){
+    stage="light";
+  }else if(avg<0.12 && epochSoundEvents===0){
+    stage="deep";
+  }else if(avg<0.55 && epochSoundEvents<=1){
+    stage="mid";
+  }else{
+    stage="light";
+  }
+
+  sleepStages[stage]+=durationSeconds;
+  epochStartedAt=endedAt;
+  epochMovement=0;
+  epochSamples=0;
+  epochSoundStart=soundEvents;
+}
+
+function startMotionSampling(){
+  if(motionSampleTimer) clearInterval(motionSampleTimer);
+  epochStartedAt=Date.now();
+  epochSoundStart=soundEvents;
+  motionSampleTimer=setInterval(()=>{
+    if(!measuring) return;
+    if(Number.isFinite(latestMotionIntensity)){
+      const intensity=latestMotionIntensity;
+      if(intensity<0.18) stillSeconds+=1;
+      else if(intensity<0.75) smallSeconds+=1;
+      else largeSeconds+=1;
+      epochMovement+=intensity;
+      epochSamples++;
+    }
+    if(Date.now()-epochStartedAt>=60000){
+      finalizeSleepEpoch(Date.now());
+    }
+    document.getElementById("realtimeSmall").textContent=Math.round(smallSeconds);
+    document.getElementById("realtimeLarge").textContent=Math.round(largeSeconds);
+  },1000);
+}
+
+function stopMotionSampling(){
+  if(motionSampleTimer){
+    clearInterval(motionSampleTimer);
+    motionSampleTimer=null;
+  }
+  finalizeSleepEpoch(Date.now());
+}
 
 function stopMotion(){
 
@@ -6827,6 +6896,7 @@ async function startMeasurement(){
 
 
   startMotion();
+  startMotionSampling();
 
 
   await startMicrophone();
@@ -6892,6 +6962,7 @@ function stopMeasurement(){
   measuring=false;
   hideSleepCurtain();
   if(measurementTimer){clearInterval(measurementTimer);measurementTimer=null;}
+  stopMotionSampling();
   stopMotion();
   stopMicrophone();
   releaseWakeLock();
@@ -6931,50 +7002,15 @@ function calculateResult(){
       0,
       Math.min(
         100,
-        100-
-        Math.abs(
-          durationHours-9
-        )*15
+        Math.round(100-Math.abs(durationHours-8.5)*12)
       )
     );
 
+  const score=durationScore;
 
-  const totalMovement=
-    stillSeconds+
-    smallSeconds+
-    largeSeconds;
-
-
-  const movementScore=
-    totalMovement>0
-    ?Math.max(
-      0,
-      100-
-      (
-        smallSeconds*.25+
-        largeSeconds*1.2
-      )/
-      totalMovement*
-      100
-    )
-    :100;
-
-
-  const soundScore=
-    Math.max(
-      0,
-      100-
-      soundEvents*5
-    );
-
-
-  const score=
-    Math.round(
-      durationScore*.45+
-      movementScore*.35+
-      soundScore*.20
-    );
-
+  const deepMinutes=Math.round(sleepStages.deep/60);
+  const midMinutes=Math.round(sleepStages.mid/60);
+  const lightMinutes=Math.round(sleepStages.light/60);
 
   let evaluation;
 
@@ -7064,6 +7100,9 @@ function calculateResult(){
     sound:
       soundEvents,
 
+    deepMinutes,
+    midMinutes,
+    lightMinutes,
 
     xpGain:0,
 
