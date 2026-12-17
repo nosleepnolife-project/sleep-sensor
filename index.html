@@ -1633,7 +1633,7 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom, 0px))}
       <div class="xp-next-wrap" style="margin-top:16px">
         <div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><strong>次のレベルまで</strong><span id="levelXpProgressText">あと100 XP</span></div>
         <div class="level-xp-track" style="height:14px;background:#303030;border:1px solid #444;border-radius:999px;overflow:hidden;margin-top:8px"><div id="levelXpProgressBar" style="height:100%;width:0%;background:linear-gradient(90deg,#68b7ff,#9c8bff);border-radius:999px;transition:width .35s ease"></div></div>
-        <div id="levelXpDetail" class="muted" style="margin-top:6px">0 / 100 XP</div>
+        <div id="levelXpDetail" class="muted" style="margin-top:6px">0 / 10 XP</div>
       </div>
 
     <p
@@ -8502,7 +8502,7 @@ async function openPublicProfile(uid){
     document.getElementById(
       "publicLevel"
     ).textContent=
-      `Lv.${Math.floor(xp/100)+1}`;
+      `Lv.${levelFromXp(xp)}`;
 
 
     const rate=
@@ -8758,7 +8758,7 @@ function titlePartUnlocked(part){
 
 
   if(requirementType.includes("level")||requirementType.includes("レベル")){
-    return Math.floor((Number(data.xp)||0)/100)+1 >= value;
+    return levelFromXp(data.xp) >= value;
   }
 
 
@@ -9021,10 +9021,7 @@ function updateProfileUI(){
     Number(data.xp)||0;
 
 
-  const level=
-    Math.floor(
-      xp/100
-    )+1;
+  const level=levelFromXp(xp);
 
 
   document.getElementById(
@@ -9685,10 +9682,7 @@ function updateLevel(){
     Number(data.xp)||0;
 
 
-  const level=
-    Math.floor(
-      xp/100
-    )+1;
+  const level=levelFromXp(xp);
 
 
   document.getElementById(
@@ -9702,14 +9696,15 @@ function updateLevel(){
   ).textContent=
     `${xp} XP`;
 
-  const xpInLevel=xp%100;
-  const xpRemaining=100-xpInLevel;
+  const lvInfo=levelProgress(xp);
+  const xpInLevel=lvInfo.inLevel;
+  const xpRemaining=lvInfo.need-xpInLevel;
   const progressBar=document.getElementById("levelXpProgressBar");
   const progressText=document.getElementById("levelXpProgressText");
   const progressDetail=document.getElementById("levelXpDetail");
-  if(progressBar)progressBar.style.width=`${xpInLevel}%`;
+  if(progressBar)progressBar.style.width=`${Math.min(100,xpInLevel/lvInfo.need*100)}%`;
   if(progressText)progressText.textContent=`あと${xpRemaining} XP`;
-  if(progressDetail)progressDetail.textContent=`${xpInLevel} / 100 XP`;
+  if(progressDetail)progressDetail.textContent=`${xpInLevel} / ${lvInfo.need} XP`;
 
   const rate=
     data.improvement
@@ -9877,7 +9872,7 @@ const ACHIEVEMENT_CATALOG=[
 {id:'thirty',icon:'📅',name:'三十夜の旅',description:'睡眠測定を30回完了する',reward:'継続する',type:'prefix',test:()=>data.history.length>=30},
 {id:'score100',icon:'💎',name:'満点の夜',description:'睡眠スコア100を記録する',reward:'伝説',type:'suffix',test:()=>data.history.some(x=>Number(x.score)>=100)},
 {id:'improve20',icon:'🚀',name:'飛躍の証',description:'睡眠改善率20%を超える',reward:'飛躍する',type:'prefix',test:()=>data.improvement.baselineReady&&Number(data.improvement.improvementRate)>20},
-{id:'level5',icon:'👑',name:'熟練の睡眠家',description:'レベル5に到達する',reward:'睡眠王',type:'suffix',test:()=>Math.floor(Number(data.xp||0)/100)+1>=5}
+{id:'level5',icon:'👑',name:'熟練の睡眠家',description:'レベル5に到達する',reward:'睡眠王',type:'suffix',test:()=>levelFromXp(data.xp)>=5}
 ];
 let rewardQueue=[];let rewardShowing=false;let titlePartsReady=false;
 function grantAchievementReward(a){const key=a.type==='prefix'?'unlockedTitlePrefixes':'unlockedTitleSuffixes';const id='achievement_'+a.id;if(!data[key].includes(id))data[key].push(id);if(!availableTitleParts.some(p=>p.id===id))availableTitleParts.push({id,type:a.type,name:a.reward,active:true});}
@@ -10013,7 +10008,7 @@ function updateHomeUI(){
   document.getElementById(
     "homeLevel"
   ).textContent=
-    `Lv.${Math.floor(xp/100)+1}`;
+    `Lv.${levelFromXp(xp)}`;
 
 
   document.getElementById(
@@ -11239,6 +11234,13 @@ const extraOldShowPage=showPage;showPage=function(name){extraOldShowPage(name);i
 let arenaIdentityRefreshPromise=null;
 let arenaIdentityLastRefreshAt=0;
 let arenaIdentityLastTokenAt=0;
+function levelNeedXp(level){return 5+5*Math.max(1,Math.floor(level));}
+function levelProgress(xp){
+ let rem=Math.max(0,Math.floor(Number(xp)||0)),lv=1;
+ while(rem>=levelNeedXp(lv)){rem-=levelNeedXp(lv);lv++;}
+ return {level:lv,inLevel:rem,need:levelNeedXp(lv)};
+}
+function levelFromXp(xp){return levelProgress(xp).level;}
 let arenaIdentityResetVersion=1;
 let arenaIdentityDaily={};
 function arenaJstDateKey(){return new Date(Date.now()+9*3600*1000).toISOString().slice(0,10);}
@@ -11292,7 +11294,7 @@ async function publishNSNLArenaIdentity(forceRefresh=false){
  }
  if(currentUser?.uid!==uid)return;
  const xp=Math.max(0,Number(data.xp)||0);
- const level=Math.floor(xp/100)+1;
+ const level=levelFromXp(xp);
  const name=String(data.rankingName||currentUser?.displayName||'ユーザー').trim()||'ユーザー';
  const sleepInfo=getLatestSleepInfo(data.history);
  const sleepHours=sleepInfo.hours;
