@@ -129,7 +129,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid #8297e8;outline-offset
 import {initializeApp} from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
 import {getFirestore,collection,getDocs,getDoc,doc,setDoc,addDoc,updateDoc,deleteDoc,query,where,serverTimestamp,Timestamp,writeBatch} from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
-import {getDatabase,ref as rtdbRef,set as rtdbSet} from "https://www.gstatic.com/firebasejs/12.18.0/firebase-database.js";
+import {getDatabase,ref as rtdbRef,set as rtdbSet,get as rtdbGet,remove as rtdbRemove} from "https://www.gstatic.com/firebasejs/12.18.0/firebase-database.js";
 const firebaseConfig={apiKey:"AIzaSyBhfOVk4K5Ybjji16b1ZKRqXd1UJGypH9Y",authDomain:"sleep-sensor-af01f.firebaseapp.com",databaseURL:"https://sleep-sensor-af01f-default-rtdb.firebaseio.com",projectId:"sleep-sensor-af01f",storageBucket:"sleep-sensor-af01f.firebasestorage.app",messagingSenderId:"86707291255",appId:"1:86707291255:web:01e2e67fa63c3513503272"};
 const ADMIN_EMAIL="kawamata.sousuke@ryugasaki1-h.ibk.ed.jp";const app=initializeApp(firebaseConfig);const auth=getAuth(app);const db=getFirestore(app);const rtdb=getDatabase(app);const provider=new GoogleAuthProvider();const $=id=>document.getElementById(id);
 let cachedUsers=[],cachedGrants=new Map(),cachedProfiles=new Map(),cachedRankingUsers=new Map(),cachedTerminations=new Map();
@@ -264,8 +264,9 @@ $("resetAppDataBtn").onclick=async()=>{
  const btn=$("resetAppDataBtn"),status=$("resetAppDataStatus");
  btn.disabled=true;status.textContent="FirestoreとRealtime Databaseの対象データを確認しています...";
  try{
-  const [usersSnap,rankingSnap,requestsSnap]=await Promise.all([
-   getDocs(collection(db,"users")),getDocs(collection(db,"ranking")),getDocs(collection(db,"friendRequests"))
+  const [usersSnap,rankingSnap,requestsSnap,playersSnap,buildsSnap]=await Promise.all([
+   getDocs(collection(db,"users")),getDocs(collection(db,"ranking")),getDocs(collection(db,"friendRequests")),
+   rtdbGet(rtdbRef(rtdb,"sa_async_players")),rtdbGet(rtdbRef(rtdb,"async_builds"))
   ]);
   const actions=[];
   for(const u of usersSnap.docs){
@@ -295,24 +296,23 @@ $("resetAppDataBtn").onclick=async()=>{
   if(count)await batch.commit();
 
   let rtdbSuccess=0,rtdbFailed=0;
-  const rtdbTargets=usersSnap.docs.map(d=>d.id);
+  const playerIds=playersSnap.exists()&&playersSnap.val()&&typeof playersSnap.val()==="object"?Object.keys(playersSnap.val()):[];
+  const buildIds=buildsSnap.exists()&&buildsSnap.val()&&typeof buildsSnap.val()==="object"?Object.keys(buildsSnap.val()):[];
+  const rtdbTargets=[...new Set([...usersSnap.docs.map(d=>d.id),...playerIds,...buildIds,...rankingSnap.docs.map(d=>d.id)])];
   const resetUsersByUid=new Map(usersSnap.docs.map(d=>[d.id,d.data()||{}]));
   for(let i=0;i<rtdbTargets.length;i+=20){
    const group=rtdbTargets.slice(i,i+20);
    const results=await Promise.allSettled(group.flatMap(uid=>{
     const old=resetUsersByUid.get(uid)||{};
     const version=Math.max(0,Number(old.arenaResetVersion)||0)+1;
-    const name=String(old.rankingName||old.displayName||old.name||old.email||"プレイヤー");
-    const resetRecord={uid,deviceUid:uid,name,rp:0,color:"#ffffff",orn:"moon",items:[],updatedAt:Date.now(),arenaResetVersion:version};
-    return [
-     rtdbSet(rtdbRef(rtdb,`sa_async_players/${uid}`),resetRecord),
-     rtdbSet(rtdbRef(rtdb,`async_builds/${uid}`),resetRecord)
-    ];
+    const blankBuild={uid,deviceUid:uid,name:String(old.rankingName||old.displayName||old.name||"プレイヤー"),rp:1000,color:"#ffffff",orn:"moon",items:[],builds:[[],[],[]],updatedAt:Date.now(),arenaResetVersion:version};
+    // 全体リセットではランキング表示用のプレイヤー行を削除し、保存済みビルドだけ空にする
+    return [rtdbRemove(rtdbRef(rtdb,`sa_async_players/${uid}`)),rtdbSet(rtdbRef(rtdb,`async_builds/${uid}`),blankBuild)];
    }));
    for(const result of results){if(result.status==="fulfilled")rtdbSuccess++;else{rtdbFailed++;console.error("ARENA RTDB reset failed:",result.reason)}}
    status.textContent=`Realtime Database処理中... ${Math.min(i+group.length,rtdbTargets.length)} / ${rtdbTargets.length}人`;
   }
-  status.textContent=`完了：Firestore ${usersSnap.size}人、ランキング ${rankingSnap.size}件、友達申請 ${requestsSnap.size}件。Realtime Database ${rtdbSuccess}パス成功 / ${rtdbFailed}パス失敗。`;
+  status.textContent=`完了：Firestore ${usersSnap.size}人、ランキング ${rankingSnap.size}件、友達申請 ${requestsSnap.size}件。Realtime Database ${rtdbSuccess}パス成功 / ${rtdbFailed}パス失敗。ARENAランキング登録は全件削除しました。`;
   msg(rtdbFailed?`NSNLとARENAのFirestoreリセットは完了しましたが、Realtime Databaseで${rtdbFailed}パス失敗しました。Rulesと権限を確認してください。`:"全ユーザーのNSNL + SLEEP ARENAデータをリセットしました。アカウント・プロフィール・利用期限は保持しています。",rtdbFailed?"error":"success");
   await Promise.allSettled([loadAccessUsers(),loadDashboard(),loadRanking(),loadFriendRequests()]);
  }catch(e){
@@ -462,7 +462,7 @@ async function resetOneUser(uid,{includeNsnl=true,includeArena=true}={}){
    requests.forEach(d=>{const v=d.data();if(v.fromUid===uid||v.toUid===uid)actions.push({ref:d.ref})});
    if(ranking.exists())actions.push({ref:ranking.ref});
   }else if(includeArena&&ranking.exists()){
-   actions.push({ref:ranking.ref,data:{uid,arenaRp:0,updatedAt:serverTimestamp()}});
+   actions.push({ref:ranking.ref,data:{uid,arenaRp:1000,updatedAt:serverTimestamp()}});
   }
   const userPatch={updatedAt:serverTimestamp()};
   if(includeNsnl)Object.assign(userPatch,{
@@ -485,8 +485,8 @@ async function resetOneUser(uid,{includeNsnl=true,includeArena=true}={}){
   let rtdbResults=[];
   if(includeArena){
    rtdbResults=await Promise.allSettled([
-    rtdbSet(rtdbRef(rtdb,`sa_async_players/${uid}`),{uid,deviceUid:uid,name,rp:0,color:"#ffffff",orn:"moon",items:[],updatedAt:Date.now(),arenaResetVersion:Math.max(0,Number(oldUser.arenaResetVersion)||0)+1}),
-    rtdbSet(rtdbRef(rtdb,`async_builds/${uid}`),{uid,deviceUid:uid,name,rp:0,color:"#ffffff",orn:"moon",items:[],updatedAt:Date.now(),arenaResetVersion:Math.max(0,Number(oldUser.arenaResetVersion)||0)+1})
+    rtdbSet(rtdbRef(rtdb,`sa_async_players/${uid}`),{uid,deviceUid:uid,name,rp:1000,color:"#ffffff",orn:"moon",items:[],updatedAt:Date.now(),arenaResetVersion:Math.max(0,Number(oldUser.arenaResetVersion)||0)+1}),
+    rtdbSet(rtdbRef(rtdb,`async_builds/${uid}`),{uid,deviceUid:uid,name,rp:1000,color:"#ffffff",orn:"moon",items:[],updatedAt:Date.now(),arenaResetVersion:Math.max(0,Number(oldUser.arenaResetVersion)||0)+1})
    ]);
   }
   const rtdbFailed=rtdbResults.filter(x=>x.status==="rejected").length;
