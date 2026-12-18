@@ -1119,7 +1119,8 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom, 0px))}
 .sleep-curtain.blackout .sleep-curtain-title{opacity:0;animation:none}
 .sleep-curtain-title{font-size:clamp(22px,6vw,36px);font-weight:700;letter-spacing:.15em;color:#b5b5b5;text-align:center;animation:sleepBlink 3s ease-in-out infinite}
 @keyframes sleepBlink{0%,100%{opacity:.18}50%{opacity:.85}}
-.sleep-curtain-stop{position:absolute;bottom:calc(22px + env(safe-area-inset-bottom,0px));right:18px;background:#202020;color:#aaa;border:1px solid #444;font-size:12px;padding:9px 13px;opacity:.2}
+.sleep-curtain-stop{position:absolute;bottom:calc(28px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);min-width:min(86vw,360px);background:#c62828;color:#fff;border:2px solid #ff6b6b;border-radius:16px;font-size:20px;font-weight:900;padding:20px 28px;opacity:.35}
+#stopBtn:not(:disabled){background:#c62828;color:#fff;font-size:20px;font-weight:900;padding:20px;width:calc(100% - 8px);border-radius:14px}
 .sleep-curtain-stop:focus,.sleep-curtain-stop:hover{opacity:1}
 .sleep-curtain.blackout .sleep-curtain-stop{opacity:0}
 .sleep-curtain.blackout:active .sleep-curtain-stop,.sleep-curtain.blackout .sleep-curtain-stop:focus{opacity:1}
@@ -1969,6 +1970,17 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom, 0px))}
       class="notice"
       style="margin-top:12px">
       この分析は測定データをもとにした生活習慣の振り返りです。医療的な診断ではありません。
+    </div>
+
+
+    <div
+      class="notice"
+      style="margin-top:12px">
+      <strong>睡眠スコアの計算式：</strong>
+      スコア ＝ (睡眠時間点 × 0.35 ＋ 睡眠効率 × 0.65) × (0.4 ＋ 0.6 × 睡眠時間点 ÷ 100) − 中途覚醒・音の減点。
+      睡眠時間点は7〜9時間で100点（短いと1時間につき18点、長いと10点ずつ減点。寝つくまでの時間は除く）。
+      睡眠効率は、ぐっすり100％・すやすや85％・うとうと35％の重みで平均した値です。
+      段階は1分ごとの体動・大きな動き・音イベントから推定し、前後の区間で平滑化した参考値です。
     </div>
 
 
@@ -3212,8 +3224,9 @@ function hideSleepCurtain(){
  if(sleepCurtainTicker){clearInterval(sleepCurtainTicker);sleepCurtainTicker=null}
  const curtain=document.getElementById("sleepCurtain");
  curtain.classList.remove("active","blackout");
+ {const __st=document.getElementById("sleepCurtainStop");if(__st)__st.style.opacity="";}
 }
-document.getElementById("sleepCurtain").addEventListener("click",e=>{if(e.target.id==="sleepCurtain"){document.getElementById("sleepCurtainStop").style.opacity="1";}});
+/* 計測終了ボタンは計測のみ版と同じ挙動: 暗転中は非表示、画面を押している間だけ表示（CSSのみで制御） */
 document.getElementById("sleepCurtainStop").addEventListener("click",()=>stopMeasurement());
 let measuring=false;
 
@@ -3268,6 +3281,8 @@ let epochMovement=0;
 let epochSamples=0;
 let epochSoundStart=0;
 let sleepStages={deep:0,mid:0,light:0};
+let sleepEpochs=[];
+let epochLargeSec=0;
 
 let graphData=[];
 
@@ -6377,6 +6392,8 @@ function resetMeasurementValues(){
   epochSamples=0;
   epochSoundStart=0;
   sleepStages={deep:0,mid:0,light:0};
+  sleepEpochs=[];
+  epochLargeSec=0;
 
   graphData=[];
 
@@ -6735,29 +6752,60 @@ function finalizeSleepEpoch(endedAt=Date.now()){
   if(!epochStartedAt) return;
   const durationSeconds=Math.max(0,(endedAt-epochStartedAt)/1000);
   if(durationSeconds<=0) return;
-
-  const coverage=durationSeconds>0?epochSamples/durationSeconds:0;
-  const avg=epochSamples>0?epochMovement/epochSamples:Infinity;
-  const epochSoundEvents=Math.max(0,soundEvents-epochSoundStart);
-
-  let stage="light";
-  if(coverage<0.5){
-    stage="light";
-  }else if(avg<0.12 && epochSoundEvents===0){
-    stage="deep";
-  }else if(avg<0.55 && epochSoundEvents<=1){
-    stage="mid";
-  }else{
-    stage="light";
-  }
-
-  sleepStages[stage]+=durationSeconds;
+  const coverage=epochSamples/durationSeconds;
+  const avg=epochSamples>0?epochMovement/epochSamples:0;
+  /* 1分ごとの特徴量を記録。段階判定は測定終了時にまとめて行う（前後の区間を見て平滑化するため） */
+  sleepEpochs.push({sec:durationSeconds,coverage,avg,largeSec:epochLargeSec,sounds:Math.max(0,soundEvents-epochSoundStart)});
   epochStartedAt=endedAt;
   epochMovement=0;
   epochSamples=0;
+  epochLargeSec=0;
   epochSoundStart=soundEvents;
 }
-
+/* 睡眠推定 v48: 端末ごとのセンサーノイズ補正・前後区間による平滑化・寝つくまでの時間・中途覚醒を考慮 */
+function analyzeSleepEpochs(){
+  const eps=sleepEpochs.filter(e=>e&&e.sec>=5);
+  const valid=eps.filter(e=>e.coverage>=0.5);
+  if(valid.length===0)return {hasData:false};
+  const avgs=valid.map(e=>e.avg).sort((a,b)=>a-b);
+  const p20=avgs[Math.floor((avgs.length-1)*0.2)];
+  const noise=Math.min(0.08,Math.max(0,p20-0.03));
+  const deepTh=0.12+noise,midTh=0.55+noise;
+  const raw=eps.map(e=>{
+    if(e.coverage<0.5)return {st:"light",unknown:true};
+    if(e.largeSec>=8||e.avg>=1.2)return {st:"light",awake:true};
+    if(e.avg<deepTh&&e.sounds===0&&e.largeSec===0)return {st:"deep"};
+    if(e.avg<midTh&&e.sounds<=1&&e.largeSec<=2)return {st:"mid"};
+    return {st:"light"};
+  });
+  const st=raw.map(r=>r.st),sm=st.slice();
+  for(let i=1;i<st.length-1;i++){
+    if(raw[i].awake||raw[i].unknown)continue;
+    const a=st[i-1],b=st[i+1],c=st[i];
+    if(c==="deep"&&a!=="deep"&&b!=="deep")sm[i]="mid";
+    else if(c==="mid"&&a==="light"&&b==="light")sm[i]="light";
+    else if(c==="light"&&a!=="light"&&b!=="light"&&eps[i].sounds<=1&&eps[i].avg<1.0)sm[i]="mid";
+  }
+  let onset=0,run=0;
+  for(let i=0;i<eps.length;i++){
+    if(eps[i].coverage>=0.5&&eps[i].avg<midTh&&!raw[i].awake){run++;if(run>=10){onset=i-9;break;}}else run=0;
+  }
+  let latencySec=0;for(let i=0;i<onset;i++)latencySec+=eps[i].sec;
+  const t={deep:0,mid:0,light:0},after={deep:0,mid:0,light:0};
+  let wakeCount=0,prevAwake=false;
+  for(let i=0;i<eps.length;i++){
+    t[sm[i]]+=eps[i].sec;
+    if(i>=onset){
+      after[sm[i]]+=eps[i].sec;
+      const aw=!!raw[i].awake;
+      if(aw&&!prevAwake)wakeCount++;
+      prevAwake=aw;
+    }
+  }
+  const asleepSec=after.deep+after.mid+after.light;
+  const efficiency=asleepSec>0?(after.deep*1+after.mid*0.85+after.light*0.35)/asleepSec:0;
+  return {hasData:true,deepSec:t.deep,midSec:t.mid,lightSec:t.light,latencySec,wakeCount,efficiency,asleepSec};
+}
 function startMotionSampling(){
   if(motionSampleTimer) clearInterval(motionSampleTimer);
   epochStartedAt=Date.now();
@@ -6768,7 +6816,7 @@ function startMotionSampling(){
       const intensity=latestMotionIntensity;
       if(intensity<0.18) stillSeconds+=1;
       else if(intensity<0.75) smallSeconds+=1;
-      else largeSeconds+=1;
+      else{largeSeconds+=1;epochLargeSec+=1;}
       epochMovement+=intensity;
       epochSamples++;
     }
@@ -7089,17 +7137,21 @@ function calculateResult(){
     durationMs/3600000;
 
 
-  const durationScore=
-    Math.max(
-      0,
-      Math.min(
-        100,
-        Math.round(100-Math.abs(durationHours-8.5)*12)
-      )
-    );
-
-  const score=durationScore;
-
+  const sleepAnalysis=analyzeSleepEpochs();
+  let efficiencyPct=null,latencyMinutes=0,wakeCount=0;
+  const hoursForScore=sleepAnalysis.hasData?Math.max(0,(durationMs/1000-sleepAnalysis.latencySec)/3600):durationHours;
+  /* 睡眠時間点: 7〜9時間で100点、短い/長いほど減点 */
+  const durationScore=Math.max(0,Math.min(100,Math.round(hoursForScore<7?100-(7-hoursForScore)*18:(hoursForScore<=9?100:100-(hoursForScore-9)*10))));
+  let score=durationScore;
+  if(sleepAnalysis.hasData){
+    sleepStages={deep:sleepAnalysis.deepSec,mid:sleepAnalysis.midSec,light:sleepAnalysis.lightSec};
+    efficiencyPct=sleepAnalysis.efficiency*100;
+    latencyMinutes=Math.round(sleepAnalysis.latencySec/60);
+    wakeCount=sleepAnalysis.wakeCount;
+    const soundPerHour=soundEvents/Math.max(1,hoursForScore);
+    const penalty=Math.min(20,wakeCount*4)+Math.min(10,soundPerHour*1.5);
+    score=Math.max(0,Math.min(100,Math.round((0.35*durationScore+0.65*efficiencyPct)*(0.4+0.6*durationScore/100)-penalty)));
+  }
   const deepMinutes=Math.round(sleepStages.deep/60);
   const midMinutes=Math.round(sleepStages.mid/60);
   const lightMinutes=Math.round(sleepStages.light/60);
@@ -7172,6 +7224,9 @@ function calculateResult(){
 
 
     score,
+    efficiency:efficiencyPct===null?null:Math.round(efficiencyPct),
+    latencyMinutes,
+    wakeCount,
 
 
     evaluation,
