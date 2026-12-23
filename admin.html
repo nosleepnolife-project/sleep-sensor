@@ -176,13 +176,22 @@ async function loadAll(){clearMsg();await refreshTitlePartNames();await Promise.
 $("reloadDashboard").onclick=loadAll;
 async function loadDashboard(){
  try{
-  const usersSnap=await getDocs(collection(db,"users"));
+  const [usersSnap,endedDashboardSnap,profilesDashboardSnap]=await Promise.all([
+   getDocs(collection(db,"users")),
+   getDocs(collection(db,"accessTerminations")),
+   getDocs(collection(db,"publicProfiles"))
+  ]);
+  // 公開終了・ゴミ箱ユーザーをダッシュボード集計から除外するためのID一覧
+  const endedDashboardIds=new Set(endedDashboardSnap.docs.map(d=>d.id));
+  const dashboardProfiles=new Map(profilesDashboardSnap.docs.map(d=>[d.id,d.data()||{}]));
   let total=0,today=0,scores=[],imps=[];
   const daily=new Map(),dailyUsers=new Map();
   const start=new Date();start.setHours(0,0,0,0);
   const dayKey=t=>`${t.getFullYear()}-${t.getMonth()+1}-${t.getDate()}`;
   for(const u of usersSnap.docs){
    const stored=u.data()||{};
+   const publicProfile=dashboardProfiles.get(u.id)||{};
+   if(endedDashboardIds.has(u.id)||stored.publicationEnded===true||publicProfile.publicationEnded===true)continue;
    const ms=await getDocs(collection(db,"users",u.id,"measurements"));
    const cloud=ms.docs.map(x=>x.data());
    const history=Array.isArray(stored.history)?stored.history:[];
@@ -211,7 +220,7 @@ async function loadDashboard(){
   document.querySelectorAll("[data-today-detail]").forEach(b=>b.onclick=()=>showUserDetail(b.dataset.todayDetail));
   $("adminAnalytics").textContent=`直近7日間の測定：${vals.reduce((a,b)=>a+b,0)}件 ／ 今日の測定：${today}件 ／ 今日の測定利用者：${(dailyUsers.get(last7[6].key)||new Set()).size}人`;
   $("adminAnalyticsBars").innerHTML=last7.map((d,i)=>`<div title="${vals[i]}件" style="flex:1;height:${Math.max(2,vals[i]/max*100)}%;background:#a4b4ed;position:relative;border-radius:6px 6px 0 0"><span style="position:absolute;bottom:-24px;left:0;right:0;text-align:center;font-size:11px;color:#aaa">${d.label}</span></div>`).join("");
-  $("userCount").textContent=usersSnap.docs.filter(d=>!endedDashboardIds.has(d.id)&&(d.data()||{}).publicationEnded!==true).length;$("measurementCount").textContent=total;$("todayCount").textContent=today;
+  $("userCount").textContent=usersSnap.docs.filter(d=>!endedDashboardIds.has(d.id)&&(d.data()||{}).publicationEnded!==true&&(dashboardProfiles.get(d.id)||{}).publicationEnded!==true).length;$("measurementCount").textContent=total;$("todayCount").textContent=today;
   $("avgScore").textContent=scores.length?(scores.reduce((a,b)=>a+b,0)/scores.length).toFixed(1):"-";
   $("avgImprovement").textContent=imps.length?((imps.reduce((a,b)=>a+b,0)/imps.length).toFixed(1)+"%"):"-";
   const [r,f,a,g]=await Promise.all([getDocs(collection(db,"ranking")),getDocs(query(collection(db,"friendRequests"),where("status","==","pending"))),getDocs(collection(db,"announcements")),getDocs(collection(db,"accessGrants"))]);
