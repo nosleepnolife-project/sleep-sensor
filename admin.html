@@ -45,7 +45,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid #8297e8;outline-offset
 .badge{background:#303540}
 .notice{background:#20242d;border-color:#414754}
 #accessList{max-height:none;overflow:visible}
-#accessList .item{position:relative}
+#accessList .item{position:relative}\n#sleepDataList .item{display:grid;gap:4px}\n#activeUserList .item{display:flex;flex-direction:column;gap:5px}
 #login{max-width:520px;margin:9vh auto;padding:24px}
 #userDetailPanel{border-color:#6678b7;background:linear-gradient(145deg,#202638,#171a22)}
 .detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:12px 0}
@@ -84,7 +84,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid #8297e8;outline-offset
 <header><h1>No Sleep No Life 管理者ページ v38</h1><div class="row"><span id="adminEmail" class="muted"></span><button id="logoutBtn" class="btn secondary small hidden">ログアウト</button></div></header>
 <section id="login" class="card"><h2>管理者ログイン</h2><p class="muted">登録された管理者Googleアカウントでログインしてください。</p><button id="loginBtn" class="btn">Googleでログイン</button><div id="loginMsg" class="notice hidden"></div></section>
 <main id="app" class="container hidden">
-<aside id="adminSidebar" class="admin-sidebar"><div class="sidebar-brand"><span class="brand-mark">NS</span><div><strong>No Sleep No Life</strong><small>ADMIN CONSOLE</small></div></div><div class="sidebar-label">MENU</div><button class="nav-item active" data-target="dashboardSection"><span>▦</span> ダッシュボード</button><button class="nav-item" data-target="analyticsSection"><span>▥</span> 利用状況分析</button><button class="nav-item" data-target="accessSection"><span>☷</span> 全アカウント一覧</button><button class="nav-item" data-target="trashSection"><span>▣</span> ゴミ箱</button><button class="nav-item" data-target="userSearchSection"><span>⌕</span> ユーザー検索</button><button class="nav-item" data-target="rankingSection"><span>↗</span> ランキング</button><button class="nav-item" data-target="friendRequestsSection"><span>⇄</span> フレンド申請</button><div class="sidebar-label">MANAGEMENT</div><button class="nav-item" data-target="announcementsSection"><span>▤</span> お知らせ管理</button><button class="nav-item" data-target="titlesSection"><span>✦</span> 二つ名管理</button><button class="nav-item" data-target="resetSection"><span>⚙</span> データ管理</button><div class="sidebar-foot">No Sleep No Life<br><small>管理者専用ページ</small></div></aside>
+<aside id="adminSidebar" class="admin-sidebar"><div class="sidebar-brand"><span class="brand-mark">NS</span><div><strong>No Sleep No Life</strong><small>ADMIN CONSOLE</small></div></div><div class="sidebar-label">MENU</div><button class="nav-item active" data-target="dashboardSection"><span>▦</span> ダッシュボード</button><button class="nav-item" data-target="analyticsSection"><span>▥</span> 利用状況分析</button><button class="nav-item" data-target="accessSection"><span>☷</span> 全アカウント一覧</button><button class="nav-item" data-target="activeUsersSection"><span>✓</span> 有効ユーザー</button><button class="nav-item" data-target="sleepDataSection"><span>◷</span> 睡眠データ</button><button class="nav-item" data-target="trashSection"><span>▣</span> ゴミ箱</button><button class="nav-item" data-target="userSearchSection"><span>⌕</span> ユーザー検索</button><button class="nav-item" data-target="rankingSection"><span>↗</span> ランキング</button><button class="nav-item" data-target="friendRequestsSection"><span>⇄</span> フレンド申請</button><div class="sidebar-label">MANAGEMENT</div><button class="nav-item" data-target="announcementsSection"><span>▤</span> お知らせ管理</button><button class="nav-item" data-target="titlesSection"><span>✦</span> 二つ名管理</button><button class="nav-item" data-target="resetSection"><span>⚙</span> データ管理</button><div class="sidebar-foot">No Sleep No Life<br><small>管理者専用ページ</small></div></aside>
 <div id="adminContent"><div id="message" class="notice hidden"></div>
 <section id="dashboardSection" class="card"><div class="section-heading"><div><span class="eyebrow">OVERVIEW</span><h2>管理者ホーム</h2><p class="section-subtitle">アプリ全体の利用状況を確認できます。</p></div><button id="reloadDashboard" class="btn secondary">再読み込み</button></div><div class="grid">
 <div class="stat"><div class="label">ユーザー数</div><div id="userCount" class="value">-</div></div><div class="stat"><div class="label">測定数</div><div id="measurementCount" class="value">-</div></div><div class="stat"><div class="label">今日の測定</div><div id="todayCount" class="value">-</div></div><div class="stat"><div class="label">平均スコア</div><div id="avgScore" class="value">-</div></div><div class="stat"><div class="label">平均改善率</div><div id="avgImprovement" class="value">-</div></div><div class="stat"><div class="label">ランキング登録</div><div id="rankingCount" class="value">-</div></div><div class="stat"><div class="label">保留中の友達申請</div><div id="pendingCount" class="value">-</div></div><div class="stat"><div class="label">公開お知らせ</div><div id="announcementCount" class="value">-</div></div><div class="stat"><div class="label">有効な利用者</div><div id="activeAccessCount" class="value">-</div></div><div class="stat"><div class="label">期限切れ</div><div id="expiredAccessCount" class="value">-</div></div><div class="stat"><div class="label">期限未設定</div><div id="unassignedAccessCount" class="value">-</div></div></div></section>
@@ -92,6 +92,8 @@ input:focus,textarea:focus,select:focus{outline:2px solid #8297e8;outline-offset
 <section id="accessSection" class="card"><div class="section-heading"><div><span class="eyebrow">ACCOUNTS</span><h2>すべてのアカウント</h2><p class="section-subtitle">アカウントを検索し、詳細確認や利用期限の管理を行います。</p></div></div><p class="muted">ユーザーを確認し、「詳細を見る」からプロフィール・測定履歴・実績などを確認できます。</p><p class="notice">「公開を終了」は accessTerminations コレクションと users/publicProfiles の状態を更新します。利用者側アプリにもこの状態を確認して終了画面を表示する処理が必要です。</p><p class="notice">利用期限はFirestoreの accessGrants コレクションに保存します。新規ユーザーの初回7日間付与は利用者ページ側で行います。管理者はここから期限の延長や無期限設定ができます。</p>
 <div class="row"><input id="accessSearch" placeholder="UID・ニックネーム・フレンドIDで検索"><button id="accessSearchBtn" class="btn">検索</button><button id="accessReloadBtn" class="btn secondary">一覧更新</button></div>
 <div class="row" style="margin-top:12px"><button id="grantExistingBtn" class="btn secondary">期限未設定の既存ユーザーに7日間付与</button></div><p class="muted">一括付与は、まだ利用期限が登録されていないユーザーだけが対象です。すでに設定された期限は変更しません。</p><div id="accessSummary" class="muted">読み込み中...</div><div id="accessList"></div></section>
+<section id="activeUsersSection" class="card"><div class="section-heading"><div><span class="eyebrow">ACTIVE USERS</span><h2>有効ユーザー</h2><p class="section-subtitle">ゴミ箱に移動していないユーザーだけを表示します。</p></div><button id="reloadActiveUsersBtn" class="btn secondary">一覧更新</button></div><div class="row"><input id="activeUserSearch" placeholder="UID・ニックネーム・メールアドレスで検索"><button id="activeUserSearchBtn" class="btn">検索</button></div><div id="activeUserSummary" class="muted">読み込み中...</div><div id="activeUserList"></div></section>
+<section id="sleepDataSection" class="card"><div class="section-heading"><div><span class="eyebrow">SLEEP RECORDS</span><h2>全ユーザーの睡眠データ</h2><p class="section-subtitle">ゴミ箱のユーザーを除いた測定履歴を一覧表示します。CSVで保存できます。</p></div><div class="row"><button id="reloadSleepDataBtn" class="btn secondary">再読み込み</button><button id="exportSleepCsvBtn" class="btn">CSV出力</button></div></div><div class="row"><input id="sleepDataSearch" placeholder="ユーザー名・UIDで絞り込み"><select id="sleepDataLimit" style="max-width:180px"><option value="100">最新100件</option><option value="500">最新500件</option><option value="1000">最新1000件</option><option value="all">すべて表示</option></select></div><div id="sleepDataSummary" class="muted">読み込み中...</div><div id="sleepDataList"></div></section>
 <section id="trashSection" class="card"><div class="section-heading"><div><span class="eyebrow">ARCHIVE</span><h2>ゴミ箱</h2><p class="section-subtitle">公開終了にした利用者です。利用を再開すると通常の一覧に戻ります。</p></div><button id="reloadTrashBtn" class="btn secondary">一覧更新</button></div><div id="trashList"><div class="muted">読み込み中...</div></div></section>
 <section id="resetSection" class="card">
 <h2>データ管理・リセット</h2>
@@ -119,7 +121,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid #8297e8;outline-offset
 </main>
 <script>
 (function(){
- const targets=["analyticsSection","dashboardSection","accessSection","trashSection","userSearchSection","rankingSection","friendRequestsSection","announcementsSection","titlesSection","resetSection"];
+ const targets=["analyticsSection","dashboardSection","accessSection","activeUsersSection","sleepDataSection","trashSection","userSearchSection","rankingSection","friendRequestsSection","announcementsSection","titlesSection","resetSection"];
  function showSection(id){targets.forEach(x=>{const el=document.getElementById(x);if(el)el.classList.toggle("section-hidden",x!==id)});document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.target===id));const detail=document.getElementById("userDetailPanel");if(detail)detail.classList.add("hidden");window.scrollTo({top:0,behavior:"smooth"});}
  document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>showSection(b.dataset.target)));
  window.addEventListener("DOMContentLoaded",()=>showSection("dashboardSection"));
@@ -129,7 +131,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid #8297e8;outline-offset
 import {initializeApp} from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
 import {getFirestore,collection,getDocs,getDoc,doc,setDoc,addDoc,updateDoc,deleteDoc,query,where,serverTimestamp,Timestamp,writeBatch} from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
-import {getDatabase,ref as rtdbRef,set as rtdbSet,get as rtdbGet,remove as rtdbRemove} from "https://www.gstatic.com/firebasejs/12.18.0/firebase-database.js";
+import {getDatabase,ref as rtdbRef,set as rtdbSet} from "https://www.gstatic.com/firebasejs/12.18.0/firebase-database.js";
 const firebaseConfig={apiKey:"AIzaSyBhfOVk4K5Ybjji16b1ZKRqXd1UJGypH9Y",authDomain:"sleep-sensor-af01f.firebaseapp.com",databaseURL:"https://sleep-sensor-af01f-default-rtdb.firebaseio.com",projectId:"sleep-sensor-af01f",storageBucket:"sleep-sensor-af01f.firebasestorage.app",messagingSenderId:"86707291255",appId:"1:86707291255:web:01e2e67fa63c3513503272"};
 const ADMIN_EMAIL="kawamata.sousuke@ryugasaki1-h.ibk.ed.jp";const app=initializeApp(firebaseConfig);const auth=getAuth(app);const db=getFirestore(app);const rtdb=getDatabase(app);const provider=new GoogleAuthProvider();const $=id=>document.getElementById(id);
 let cachedUsers=[],cachedGrants=new Map(),cachedProfiles=new Map(),cachedRankingUsers=new Map(),cachedTerminations=new Map();
@@ -170,7 +172,7 @@ function rankingName(r){const uid=r.uid||r.userId||r.id;const u=cachedRankingUse
 $("loginBtn").addEventListener("click",async()=>{const btn=$("loginBtn");btn.disabled=true;showLoginMessage("Googleログイン中...");try{const result=await signInWithPopup(auth,provider);if(!isAdmin(result.user)){await signOut(auth);showLoginMessage("このGoogleアカウントには管理者権限がありません。","error");return}showLoginMessage("ログインしました。","success")}catch(e){console.error("管理者ログインエラー:",e);showLoginMessage("ログインに失敗しました："+(e.code||"unknown")+" / "+(e.message||e),"error")}finally{btn.disabled=false}});
 $("logoutBtn").addEventListener("click",()=>signOut(auth));
 onAuthStateChanged(auth,async user=>{if(!user){$("login").classList.remove("hidden");$("app").classList.add("hidden");$("logoutBtn").classList.add("hidden");$("adminEmail").textContent="";return}if(!isAdmin(user)){await signOut(auth);return}$("login").classList.add("hidden");$("app").classList.remove("hidden");$("logoutBtn").classList.remove("hidden");$("adminEmail").textContent=user.email||"";await loadAll()});
-async function loadAll(){clearMsg();await refreshTitlePartNames();await Promise.allSettled([loadDashboard(),loadTitles(),loadAnnouncements(),loadRanking(),loadFriendRequests(),loadAccessUsers(),loadTrash()])}
+async function loadAll(){clearMsg();await refreshTitlePartNames();await Promise.allSettled([loadDashboard(),loadTitles(),loadAnnouncements(),loadRanking(),loadFriendRequests(),loadAccessUsers(),loadTrash(),loadSleepData()]);renderActiveUsers()}
 $("reloadDashboard").onclick=loadAll;
 async function loadDashboard(){
  try{
@@ -209,7 +211,7 @@ async function loadDashboard(){
   document.querySelectorAll("[data-today-detail]").forEach(b=>b.onclick=()=>showUserDetail(b.dataset.todayDetail));
   $("adminAnalytics").textContent=`直近7日間の測定：${vals.reduce((a,b)=>a+b,0)}件 ／ 今日の測定：${today}件 ／ 今日の測定利用者：${(dailyUsers.get(last7[6].key)||new Set()).size}人`;
   $("adminAnalyticsBars").innerHTML=last7.map((d,i)=>`<div title="${vals[i]}件" style="flex:1;height:${Math.max(2,vals[i]/max*100)}%;background:#a4b4ed;position:relative;border-radius:6px 6px 0 0"><span style="position:absolute;bottom:-24px;left:0;right:0;text-align:center;font-size:11px;color:#aaa">${d.label}</span></div>`).join("");
-  $("userCount").textContent=usersSnap.size;$("measurementCount").textContent=total;$("todayCount").textContent=today;
+  $("userCount").textContent=usersSnap.docs.filter(d=>!endedDashboardIds.has(d.id)&&(d.data()||{}).publicationEnded!==true).length;$("measurementCount").textContent=total;$("todayCount").textContent=today;
   $("avgScore").textContent=scores.length?(scores.reduce((a,b)=>a+b,0)/scores.length).toFixed(1):"-";
   $("avgImprovement").textContent=imps.length?((imps.reduce((a,b)=>a+b,0)/imps.length).toFixed(1)+"%"):"-";
   const [r,f,a,g]=await Promise.all([getDocs(collection(db,"ranking")),getDocs(query(collection(db,"friendRequests"),where("status","==","pending"))),getDocs(collection(db,"announcements")),getDocs(collection(db,"accessGrants"))]);
@@ -221,8 +223,8 @@ async function loadDashboard(){
 }
 
 /* 利用期限管理: usersだけでなくaccessGrants/publicProfilesに存在するUIDも一覧化 */
-async function loadAccessUsers(){try{$("accessSummary").textContent="読み込み中...";const [usersSnap,grantsSnap,profilesSnap,rankingSnap,terminationSnap]=await Promise.all([getDocs(collection(db,"users")),getDocs(collection(db,"accessGrants")),getDocs(collection(db,"publicProfiles")),getDocs(collection(db,"ranking")),getDocs(collection(db,"accessTerminations"))]);cachedTerminations=new Map(terminationSnap.docs.map(d=>[d.id,d.data()]));const byUid=new Map();for(const s of [usersSnap,grantsSnap,profilesSnap,rankingSnap])for(const d of s.docs){const old=byUid.get(d.id)||{uid:d.id};byUid.set(d.id,{...old,...(s===usersSnap?{userData:d.data()}:s===grantsSnap?{grantData:d.data()}:s===profilesSnap?{profileData:d.data()}: {rankingData:d.data()})})}cachedUsers=[...byUid.values()].map(x=>({uid:x.uid,...(x.userData||{}),_grantData:x.grantData||null,_profileData:x.profileData||null,_rankingData:x.rankingData||null}));cachedGrants=new Map(grantsSnap.docs.map(d=>[d.id,d.data()]));cachedProfiles=new Map(profilesSnap.docs.map(d=>[d.id,d.data()]));cachedRankingUsers=new Map(usersSnap.docs.map(d=>[d.id,d.data()]));renderAccessUsers();renderArenaResetUserOptions()}catch(e){$("accessSummary").textContent="読み込みに失敗しました。";msg("利用期限一覧を取得できませんでした："+e.message,"error")}}
-function renderAccessUsers(){const term=$("accessSearch").value.trim().toLowerCase();const rows=cachedUsers.filter(u=>{const pub=cachedProfiles.get(u.uid)||{},rank=u._rankingData||{};return [u.uid,u.rankingName,u.displayName,u.name,u.email,u.friendId,pub.rankingName,pub.displayName,pub.name,pub.friendId,rank.rankingName,rank.displayName,rank.name].join(" ").toLowerCase().includes(term)});$("accessSummary").textContent=`表示 ${rows.length}人 / 全${cachedUsers.length}人（users・accessGrants・publicProfiles・ranking を統合）`;$("accessList").innerHTML=rows.length?rows.map(u=>{const grant=cachedGrants.get(u.uid),status=accessStatus(grant),pub=cachedProfiles.get(u.uid)||{};return `<div class="item"><strong>${esc(userName(u.uid,u))}</strong><div class="muted">UID: ${esc(u.uid)}</div><div class="muted">フレンドID: ${esc(u.friendId||pub.friendId||"-")}</div><div style="margin-top:7px"><span class="badge ${status.cls}">${esc(status.label)}</span></div><div class="muted" style="margin-top:5px">有効期限: ${grant?.unlimited===true?"無期限":dateText(grant?.expiresAt)}</div><div class="row" style="margin-top:9px"><button class="btn secondary small" data-user-detail="${esc(u.uid)}">詳細を見る</button><button class="btn danger small" data-end-user="${esc(u.uid)}">公開を終了</button><button class="btn secondary small" data-ranking-visibility="${esc(u.uid)}" data-hide="${u._rankingData?.hiddenFromRanking===true?"false":"true"}">${u._rankingData?.hiddenFromRanking===true?"ランキング再表示":"ランキング非表示"}</button><button class="btn danger small" data-reset-user="${esc(u.uid)}">利用データ削除</button></div><div class="access-box"><div class="muted">利用期限を変更</div><div class="access-actions"><button class="btn small" data-grant="${esc(u.uid)}" data-days="1">1日</button><button class="btn small" data-grant="${esc(u.uid)}" data-days="7">7日</button><button class="btn small" data-grant="${esc(u.uid)}" data-days="30">30日</button><button class="btn secondary small" data-grant="${esc(u.uid)}" data-days="unlimited">無期限</button></div><div class="access-date"><div><label>指定日まで</label><input type="datetime-local" data-date="${esc(u.uid)}"></div><button class="btn secondary small" data-custom="${esc(u.uid)}">設定</button></div></div></div>`}).join(""):'<div class="muted">該当ユーザーはいません。</div>';document.querySelectorAll("[data-grant]").forEach(b=>b.onclick=()=>setAccess(b.dataset.grant,b.dataset.days));document.querySelectorAll("[data-custom]").forEach(b=>b.onclick=()=>{const uid=b.dataset.custom,input=[...document.querySelectorAll("[data-date]")].find(x=>x.dataset.date===uid);if(!input||!input.value){msg("有効期限を指定してください。","error");return}const date=new Date(input.value);if(Number.isNaN(date.getTime())||date.getTime()<=Date.now()){msg("未来の日時を指定してください。","error");return}setAccess(uid,"custom",date)});document.querySelectorAll("[data-ranking-visibility]").forEach(b=>b.onclick=()=>toggleRankingVisibility(b.dataset.rankingVisibility,b.dataset.hide==="true").then(()=>loadAccessUsers()));document.querySelectorAll("[data-user-detail]").forEach(b=>b.onclick=()=>showUserDetail(b.dataset.userDetail));document.querySelectorAll("[data-end-user]").forEach(b=>b.onclick=()=>endUserPublication(b.dataset.endUser));document.querySelectorAll("[data-reset-user]").forEach(b=>b.onclick=()=>resetOneUser(b.dataset.resetUser))}
+async function loadAccessUsers(){try{$("accessSummary").textContent="読み込み中...";const [usersSnap,grantsSnap,profilesSnap,rankingSnap,terminationSnap]=await Promise.all([getDocs(collection(db,"users")),getDocs(collection(db,"accessGrants")),getDocs(collection(db,"publicProfiles")),getDocs(collection(db,"ranking")),getDocs(collection(db,"accessTerminations"))]);cachedTerminations=new Map(terminationSnap.docs.map(d=>[d.id,d.data()]));const byUid=new Map();for(const s of [usersSnap,grantsSnap,profilesSnap,rankingSnap])for(const d of s.docs){const old=byUid.get(d.id)||{uid:d.id};byUid.set(d.id,{...old,...(s===usersSnap?{userData:d.data()}:s===grantsSnap?{grantData:d.data()}:s===profilesSnap?{profileData:d.data()}: {rankingData:d.data()})})}cachedUsers=[...byUid.values()].map(x=>({uid:x.uid,...(x.userData||{}),_grantData:x.grantData||null,_profileData:x.profileData||null,_rankingData:x.rankingData||null}));cachedGrants=new Map(grantsSnap.docs.map(d=>[d.id,d.data()]));cachedProfiles=new Map(profilesSnap.docs.map(d=>[d.id,d.data()]));cachedRankingUsers=new Map(usersSnap.docs.map(d=>[d.id,d.data()]));renderAccessUsers();renderArenaResetUserOptions();renderActiveUsers()}catch(e){$("accessSummary").textContent="読み込みに失敗しました。";msg("利用期限一覧を取得できませんでした："+e.message,"error")}}
+function renderAccessUsers(){const term=$("accessSearch").value.trim().toLowerCase();const rows=cachedUsers.filter(u=>{if(cachedTerminations.has(u.uid)||u.publicationEnded===true||(cachedProfiles.get(u.uid)||{}).publicationEnded===true)return false;const pub=cachedProfiles.get(u.uid)||{},rank=u._rankingData||{};return [u.uid,u.rankingName,u.displayName,u.name,u.email,u.friendId,pub.rankingName,pub.displayName,pub.name,pub.friendId,rank.rankingName,rank.displayName,rank.name].join(" ").toLowerCase().includes(term)});$("accessSummary").textContent=`表示 ${rows.length}人 / 全${cachedUsers.length}人（users・accessGrants・publicProfiles・ranking を統合）`;$("accessList").innerHTML=rows.length?rows.map(u=>{const grant=cachedGrants.get(u.uid),status=accessStatus(grant),pub=cachedProfiles.get(u.uid)||{};return `<div class="item"><strong>${esc(userName(u.uid,u))}</strong><div class="muted">UID: ${esc(u.uid)}</div><div class="muted">フレンドID: ${esc(u.friendId||pub.friendId||"-")}</div><div style="margin-top:7px"><span class="badge ${status.cls}">${esc(status.label)}</span></div><div class="muted" style="margin-top:5px">有効期限: ${grant?.unlimited===true?"無期限":dateText(grant?.expiresAt)}</div><div class="row" style="margin-top:9px"><button class="btn secondary small" data-user-detail="${esc(u.uid)}">詳細を見る</button><button class="btn danger small" data-end-user="${esc(u.uid)}">公開を終了</button><button class="btn secondary small" data-ranking-visibility="${esc(u.uid)}" data-hide="${u._rankingData?.hiddenFromRanking===true?"false":"true"}">${u._rankingData?.hiddenFromRanking===true?"ランキング再表示":"ランキング非表示"}</button><button class="btn danger small" data-reset-user="${esc(u.uid)}">利用データ削除</button></div><div class="access-box"><div class="muted">利用期限を変更</div><div class="access-actions"><button class="btn small" data-grant="${esc(u.uid)}" data-days="1">1日</button><button class="btn small" data-grant="${esc(u.uid)}" data-days="7">7日</button><button class="btn small" data-grant="${esc(u.uid)}" data-days="30">30日</button><button class="btn secondary small" data-grant="${esc(u.uid)}" data-days="unlimited">無期限</button></div><div class="access-date"><div><label>指定日まで</label><input type="datetime-local" data-date="${esc(u.uid)}"></div><button class="btn secondary small" data-custom="${esc(u.uid)}">設定</button></div></div></div>`}).join(""):'<div class="muted">該当ユーザーはいません。</div>';document.querySelectorAll("[data-grant]").forEach(b=>b.onclick=()=>setAccess(b.dataset.grant,b.dataset.days));document.querySelectorAll("[data-custom]").forEach(b=>b.onclick=()=>{const uid=b.dataset.custom,input=[...document.querySelectorAll("[data-date]")].find(x=>x.dataset.date===uid);if(!input||!input.value){msg("有効期限を指定してください。","error");return}const date=new Date(input.value);if(Number.isNaN(date.getTime())||date.getTime()<=Date.now()){msg("未来の日時を指定してください。","error");return}setAccess(uid,"custom",date)});document.querySelectorAll("[data-ranking-visibility]").forEach(b=>b.onclick=()=>toggleRankingVisibility(b.dataset.rankingVisibility,b.dataset.hide==="true").then(()=>loadAccessUsers()));document.querySelectorAll("[data-user-detail]").forEach(b=>b.onclick=()=>showUserDetail(b.dataset.userDetail));document.querySelectorAll("[data-end-user]").forEach(b=>b.onclick=()=>endUserPublication(b.dataset.endUser));document.querySelectorAll("[data-reset-user]").forEach(b=>b.onclick=()=>resetOneUser(b.dataset.resetUser))}
 async function setAccess(uid,mode,customDate=null){if(!isAdmin(auth.currentUser))return;const u=cachedUsers.find(x=>x.uid===uid);if(!u)return;let expiresAt=null,unlimited=false;if(mode==="unlimited")unlimited=true;else if(mode==="custom")expiresAt=customDate;else{const days=Number(mode);if(![1,7,30].includes(days))return;expiresAt=new Date(Date.now()+days*86400000)}const description=unlimited?"無期限":dateText(expiresAt);if(!confirm(`${userName(uid,u)} の利用期限を ${description} に設定しますか？`))return;try{const ref=doc(db,"accessGrants",uid),existing=await getDoc(ref);const payload={uid,unlimited,expiresAt:unlimited?null:Timestamp.fromDate(expiresAt),updatedAt:serverTimestamp(),updatedBy:auth.currentUser.uid};if(!existing.exists()){payload.createdAt=serverTimestamp();payload.createdBy=auth.currentUser.uid}await setDoc(ref,payload,{merge:true});msg("利用期限を変更しました。","success");await Promise.all([loadAccessUsers(),loadDashboard()])}catch(e){msg("利用期限の変更に失敗しました："+e.message,"error")}}
 $("accessSearchBtn").onclick=renderAccessUsers;$("accessSearch").addEventListener("keydown",e=>{if(e.key==="Enter")renderAccessUsers()});$("accessReloadBtn").onclick=loadAccessUsers;
 $("grantExistingBtn").onclick=async()=>{if(!isAdmin(auth.currentUser))return;const targets=cachedUsers.filter(u=>!cachedGrants.has(u.uid));if(!targets.length){msg("期限未設定のユーザーはいません。","success");return}if(!confirm(`${targets.length}人に、現在から7日間の利用期限を付与します。よろしいですか？`))return;const btn=$("grantExistingBtn");btn.disabled=true;let success=0,failed=0;try{for(const u of targets){try{const ref=doc(db,"accessGrants",u.uid),latest=await getDoc(ref);if(latest.exists())continue;await setDoc(ref,{uid:u.uid,unlimited:false,expiresAt:Timestamp.fromDate(new Date(Date.now()+7*86400000)),createdAt:serverTimestamp(),updatedAt:serverTimestamp(),createdBy:auth.currentUser.uid,updatedBy:auth.currentUser.uid});success++}catch(e){console.error(e);failed++}}await Promise.all([loadAccessUsers(),loadDashboard()]);msg(`${success}人に7日間の期限を付与しました。失敗: ${failed}人`,failed?"error":"success")}finally{btn.disabled=false}};
@@ -264,9 +266,8 @@ $("resetAppDataBtn").onclick=async()=>{
  const btn=$("resetAppDataBtn"),status=$("resetAppDataStatus");
  btn.disabled=true;status.textContent="FirestoreとRealtime Databaseの対象データを確認しています...";
  try{
-  const [usersSnap,rankingSnap,requestsSnap,playersSnap,buildsSnap]=await Promise.all([
-   getDocs(collection(db,"users")),getDocs(collection(db,"ranking")),getDocs(collection(db,"friendRequests")),
-   rtdbGet(rtdbRef(rtdb,"sa_async_players")),rtdbGet(rtdbRef(rtdb,"async_builds"))
+  const [usersSnap,rankingSnap,requestsSnap]=await Promise.all([
+   getDocs(collection(db,"users")),getDocs(collection(db,"ranking")),getDocs(collection(db,"friendRequests"))
   ]);
   const actions=[];
   for(const u of usersSnap.docs){
@@ -296,23 +297,24 @@ $("resetAppDataBtn").onclick=async()=>{
   if(count)await batch.commit();
 
   let rtdbSuccess=0,rtdbFailed=0;
-  const playerIds=playersSnap.exists()&&playersSnap.val()&&typeof playersSnap.val()==="object"?Object.keys(playersSnap.val()):[];
-  const buildIds=buildsSnap.exists()&&buildsSnap.val()&&typeof buildsSnap.val()==="object"?Object.keys(buildsSnap.val()):[];
-  const rtdbTargets=[...new Set([...usersSnap.docs.map(d=>d.id),...playerIds,...buildIds,...rankingSnap.docs.map(d=>d.id)])];
+  const rtdbTargets=usersSnap.docs.map(d=>d.id);
   const resetUsersByUid=new Map(usersSnap.docs.map(d=>[d.id,d.data()||{}]));
   for(let i=0;i<rtdbTargets.length;i+=20){
    const group=rtdbTargets.slice(i,i+20);
    const results=await Promise.allSettled(group.flatMap(uid=>{
     const old=resetUsersByUid.get(uid)||{};
     const version=Math.max(0,Number(old.arenaResetVersion)||0)+1;
-    const blankBuild={uid,deviceUid:uid,name:String(old.rankingName||old.displayName||old.name||"プレイヤー"),rp:1000,color:"#ffffff",orn:"moon",items:[],builds:[[],[],[]],updatedAt:Date.now(),arenaResetVersion:version};
-    // 全体リセットではランキング表示用のプレイヤー行を削除し、保存済みビルドだけ空にする
-    return [rtdbRemove(rtdbRef(rtdb,`sa_async_players/${uid}`)),rtdbSet(rtdbRef(rtdb,`async_builds/${uid}`),blankBuild)];
+    const name=String(old.rankingName||old.displayName||old.name||old.email||"プレイヤー");
+    const resetRecord={uid,deviceUid:uid,name,rp:0,color:"#ffffff",orn:"moon",items:[],updatedAt:Date.now(),arenaResetVersion:version};
+    return [
+     rtdbSet(rtdbRef(rtdb,`sa_async_players/${uid}`),resetRecord),
+     rtdbSet(rtdbRef(rtdb,`async_builds/${uid}`),resetRecord)
+    ];
    }));
    for(const result of results){if(result.status==="fulfilled")rtdbSuccess++;else{rtdbFailed++;console.error("ARENA RTDB reset failed:",result.reason)}}
    status.textContent=`Realtime Database処理中... ${Math.min(i+group.length,rtdbTargets.length)} / ${rtdbTargets.length}人`;
   }
-  status.textContent=`完了：Firestore ${usersSnap.size}人、ランキング ${rankingSnap.size}件、友達申請 ${requestsSnap.size}件。Realtime Database ${rtdbSuccess}パス成功 / ${rtdbFailed}パス失敗。ARENAランキング登録は全件削除しました。`;
+  status.textContent=`完了：Firestore ${usersSnap.size}人、ランキング ${rankingSnap.size}件、友達申請 ${requestsSnap.size}件。Realtime Database ${rtdbSuccess}パス成功 / ${rtdbFailed}パス失敗。`;
   msg(rtdbFailed?`NSNLとARENAのFirestoreリセットは完了しましたが、Realtime Databaseで${rtdbFailed}パス失敗しました。Rulesと権限を確認してください。`:"全ユーザーのNSNL + SLEEP ARENAデータをリセットしました。アカウント・プロフィール・利用期限は保持しています。",rtdbFailed?"error":"success");
   await Promise.allSettled([loadAccessUsers(),loadDashboard(),loadRanking(),loadFriendRequests()]);
  }catch(e){
@@ -353,7 +355,7 @@ async function endUserPublication(uid){
   await setDoc(doc(db,"users",uid),{publicationEnded:true,publicationEndedAt:serverTimestamp()},{merge:true});
   await setDoc(doc(db,"publicProfiles",uid),{publicationEnded:true},{merge:true});
   msg(`${name} の公開を終了し、ゴミ箱へ移動しました。`,"success");
-  await Promise.allSettled([loadAccessUsers(),loadTrash(),loadDashboard()]);
+  await Promise.allSettled([loadAccessUsers(),loadTrash(),loadDashboard()]);renderActiveUsers();
  }catch(e){msg("公開終了の保存に失敗しました："+e.message,"error")}
 }
 async function loadTrash(){
@@ -387,10 +389,98 @@ async function restoreUserPublication(uid){
   await setDoc(doc(db,"users",uid),{publicationEnded:false,publicationEndedAt:null},{merge:true});
   await setDoc(doc(db,"publicProfiles",uid),{publicationEnded:false},{merge:true});
   msg(`${name} の公開を再開しました。`,"success");
-  await Promise.allSettled([loadAccessUsers(),loadTrash(),loadDashboard()]);
+  await Promise.allSettled([loadAccessUsers(),loadTrash(),loadDashboard()]);renderActiveUsers();
  }catch(e){msg("公開再開に失敗しました："+e.message,"error")}
 }
 $("reloadTrashBtn").onclick=loadTrash;
+
+
+/* 有効ユーザー: 公開終了・ゴミ箱のユーザーを除外 */
+function isActiveAdminUser(u){
+ const pub=cachedProfiles.get(u.uid)||{};
+ return !cachedTerminations.has(u.uid)&&u.publicationEnded!==true&&pub.publicationEnded!==true;
+}
+function renderActiveUsers(){
+ const term=($("activeUserSearch").value||"").trim().toLowerCase();
+ const rows=cachedUsers.filter(u=>isActiveAdminUser(u)&&[u.uid,userName(u.uid,u),u.email,u.friendId].join(" ").toLowerCase().includes(term));
+ $("activeUserSummary").textContent=`有効ユーザー ${rows.length}人 / 全アカウント ${cachedUsers.length}人`;
+ $("activeUserList").innerHTML=rows.length?rows.map(u=>`<div class="item"><strong>${esc(userName(u.uid,u))}</strong><div class="muted">UID: ${esc(u.uid)}</div><div class="muted">メール: ${esc(u.email||"-")}</div><div class="row" style="margin-top:8px"><button class="btn secondary small" data-active-detail="${esc(u.uid)}">詳細を見る</button></div></div>`).join(""):'<div class="muted">有効ユーザーはいません。</div>';
+ $("activeUserList").querySelectorAll("[data-active-detail]").forEach(b=>b.onclick=()=>showUserDetail(b.dataset.activeDetail));
+}
+$("activeUserSearchBtn").onclick=renderActiveUsers;
+$("activeUserSearch").addEventListener("keydown",e=>{if(e.key==="Enter")renderActiveUsers()});
+$("reloadActiveUsersBtn").onclick=async()=>{await loadAccessUsers();renderActiveUsers()};
+
+/* 全ユーザーの測定履歴を集約。users/{uid}/measurements と users/{uid}.history の両方を確認 */
+let cachedSleepRows=[];
+function sleepRecordDate(x){
+ return toDate(x.createdAt)||toDate(x.timestamp)||toDate(x.date)||toDate(x.endedAt)||toDate(x.endTime)||null;
+}
+function sleepRecordKey(x){
+ const t=sleepRecordDate(x)?.getTime()||0;
+ return [t,x.score??"",x.sleepDuration??x.duration??x.totalSleepMinutes??"",x.improvementRate??""].join("|");
+}
+async function loadSleepData(){
+ const summary=$("sleepDataSummary"),list=$("sleepDataList");
+ summary.textContent="全ユーザーの測定履歴を取得中...";
+ list.innerHTML="";
+ try{
+  const [usersSnap,profilesSnap,endedSnap]=await Promise.all([
+   getDocs(collection(db,"users")),getDocs(collection(db,"publicProfiles")),getDocs(collection(db,"accessTerminations"))
+  ]);
+  const profiles=new Map(profilesSnap.docs.map(d=>[d.id,d.data()]));
+  const ended=new Set(endedSnap.docs.map(d=>d.id));
+  const rows=[];
+  for(const userDoc of usersSnap.docs){
+   const uid=userDoc.id,u=userDoc.data()||{},pub=profiles.get(uid)||{};
+   if(ended.has(uid)||u.publicationEnded===true||pub.publicationEnded===true)continue;
+   const name=u.rankingName||u.displayName||u.name||pub.rankingName||pub.displayName||pub.name||u.email||"名前未設定";
+   const [measureSnap]=await Promise.all([getDocs(collection(db,"users",uid,"measurements"))]);
+   const combined=[...measureSnap.docs.map(d=>({id:d.id,...d.data(),_source:"measurements"})),...(Array.isArray(u.history)?u.history.map((x,i)=>({...x,id:x.id||`history-${i+1}`,_source:"users.history"})):[])];
+   const seen=new Set();
+   for(const record of combined){
+    const key=sleepRecordKey(record);
+    if(seen.has(key))continue;
+    seen.add(key);
+    rows.push({uid,name,email:u.email||pub.email||"",id:record.id||"",source:record._source,date:sleepRecordDate(record),score:record.score??"",improvementRate:record.improvementRate??"",sleepDuration:record.sleepDuration??record.duration??record.totalSleepMinutes??"",deepSleep:record.deepSleep??record.deepSleepMinutes??"",stableSleep:record.stableSleep??record.stableSleepMinutes??"",lightSleep:record.lightSleep??record.lightSleepMinutes??"",largeMovement:record.largeMovement??record.largeMovements??"",smallMovement:record.smallMovement??record.smallMovements??"",soundEvents:record.soundEvents??record.audioEvents??record.eventCount??"",raw:record});
+   }
+  }
+  rows.sort((a,b)=>(b.date?.getTime()||0)-(a.date?.getTime()||0));
+  cachedSleepRows=rows;
+  renderSleepData();
+ }catch(e){
+  console.error("睡眠データ取得失敗",e);
+  summary.textContent="睡眠データを取得できませんでした："+e.message;
+ }
+}
+function renderSleepData(){
+ const term=($("sleepDataSearch").value||"").trim().toLowerCase();
+ const filtered=cachedSleepRows.filter(r=>[r.uid,r.name,r.email].join(" ").toLowerCase().includes(term));
+ const limit=$("sleepDataLimit").value;
+ const shown=limit==="all"?filtered:filtered.slice(0,Number(limit));
+ $("sleepDataSummary").textContent=`取得 ${cachedSleepRows.length}件 / 条件一致 ${filtered.length}件 / 表示 ${shown.length}件（ゴミ箱のユーザーは除外）`;
+ $("sleepDataList").innerHTML=shown.length?shown.map(r=>`<div class="item"><strong>${esc(r.name)} <span class="muted">／ ${esc(dateText(r.date))}</span></strong><div class="muted">スコア: ${esc(r.score===""?"-":r.score)}　改善率: ${esc(r.improvementRate===""?"-":r.improvementRate+"%")}　睡眠時間: ${esc(r.sleepDuration===""?"-":r.sleepDuration)}</div><div class="muted">UID: ${esc(r.uid)}　記録ID: ${esc(r.id)}　保存元: ${esc(r.source)}</div></div>`).join(""):'<div class="muted">表示できる睡眠データはありません。</div>';
+}
+$("sleepDataSearch").addEventListener("input",renderSleepData);
+$("sleepDataLimit").addEventListener("change",renderSleepData);
+$("reloadSleepDataBtn").onclick=loadSleepData;
+function csvCell(value){
+ const text=String(value??"");
+ return '"'+text.replace(/"/g,'""').replace(/\r?\n/g," ")+'"';
+}
+$("exportSleepCsvBtn").onclick=()=>{
+ if(!isAdmin(auth.currentUser))return;
+ const term=($("sleepDataSearch").value||"").trim().toLowerCase();
+ const rows=cachedSleepRows.filter(r=>[r.uid,r.name,r.email].join(" ").toLowerCase().includes(term));
+ const headers=["ユーザー名","メールアドレス","UID","測定日時","スコア","改善率","睡眠時間","深い睡眠","安定した睡眠","浅い睡眠","大きな動き","小さな動き","音イベント","記録ID","保存元","元データ(JSON)"];
+ const lines=[headers,...rows.map(r=>[r.name,r.email,r.uid,r.date?dateText(r.date):"",r.score,r.improvementRate,r.sleepDuration,r.deepSleep,r.stableSleep,r.lightSleep,r.largeMovement,r.smallMovement,r.soundEvents,r.id,r.source,JSON.stringify(r.raw)])];
+ const csv="\uFEFF"+lines.map(row=>row.map(csvCell).join(",")).join("\r\n");
+ const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download=`NSNL_睡眠データ_${new Date().toISOString().slice(0,10)}.csv`;
+ document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+ msg(`${rows.length}件の睡眠データをCSV出力しました。`,"success");
+};
 
 /* ユーザー検索 */
 $("searchUserBtn").onclick=async()=>{const term=$("userSearch").value.trim().toLowerCase();if(!term){msg("検索文字を入力してください","error");return}try{const snap=await getDocs(collection(db,"users")),profiles=await getDocs(collection(db,"publicProfiles")),rankings=await getDocs(collection(db,"ranking"));const pmap=new Map(profiles.docs.map(d=>[d.id,d.data()])),rmap=new Map(rankings.docs.map(d=>[d.id,d.data()])),rows=[];const endedSnap=await getDocs(collection(db,"accessTerminations"));const endedIds=new Set(endedSnap.docs.map(d=>d.id));for(const d of snap.docs){if(endedIds.has(d.id))continue;const u=d.data(),pub=pmap.get(d.id)||{},rank=rmap.get(d.id)||{},hay=[d.id,u.email,u.rankingName,u.displayName,u.name,u.friendId,pub.rankingName,pub.displayName,pub.name,pub.friendId,rank.rankingName,rank.displayName,rank.name].join(" ").toLowerCase();if(hay.includes(term))rows.push({id:d.id,u,pub})}for(const d of profiles.docs){if(endedIds.has(d.id)||snap.docs.some(x=>x.id===d.id))continue;const pub=d.data(),hay=[d.id,pub.email,pub.rankingName,pub.displayName,pub.name,pub.friendId].join(" ").toLowerCase();if(hay.includes(term))rows.push({id:d.id,u:{},pub})}$("userResults").innerHTML=rows.length?rows.map(x=>`<div class="item"><strong>${esc(userName(x.id,{...x.u,...x.pub}))}</strong><div class="muted">UID: ${esc(x.id)}</div><div class="muted">メール: ${esc(x.u.email||x.pub.email||"-")}</div><div class="muted">フレンドID: ${esc(x.u.friendId||x.pub.friendId||"-")}</div><div class="row" style="margin-top:8px"><button class="btn small" data-user-detail="${esc(x.id)}">詳細を見る</button><button class="btn danger small" data-reset-user="${esc(x.id)}">利用データ削除</button><button class="btn danger small" data-end-user="${esc(x.id)}">公開を終了</button><button class="btn secondary small" data-disable-user="${esc(x.id)}" data-disabled="${x.u.disabled===true}">${x.u.disabled===true?"利用停止を解除":"利用停止"}</button></div></div>`).join(""):"<div class='muted'>該当ユーザーなし</div>";document.querySelectorAll("[data-reset-user]").forEach(b=>b.onclick=()=>resetOneUser(b.dataset.resetUser));document.querySelectorAll("[data-disable-user]").forEach(b=>b.onclick=()=>toggleUserDisabled(b.dataset.disableUser,b.dataset.disabled!=="true"));document.querySelectorAll("[data-end-user]").forEach(b=>b.onclick=()=>endUserPublication(b.dataset.endUser));document.querySelectorAll("[data-user-detail]").forEach(b=>b.onclick=()=>showUserDetail(b.dataset.userDetail))}catch(e){msg("ユーザー検索に失敗しました："+e.message,"error")}};
@@ -462,7 +552,7 @@ async function resetOneUser(uid,{includeNsnl=true,includeArena=true}={}){
    requests.forEach(d=>{const v=d.data();if(v.fromUid===uid||v.toUid===uid)actions.push({ref:d.ref})});
    if(ranking.exists())actions.push({ref:ranking.ref});
   }else if(includeArena&&ranking.exists()){
-   actions.push({ref:ranking.ref,data:{uid,arenaRp:1000,updatedAt:serverTimestamp()}});
+   actions.push({ref:ranking.ref,data:{uid,arenaRp:0,updatedAt:serverTimestamp()}});
   }
   const userPatch={updatedAt:serverTimestamp()};
   if(includeNsnl)Object.assign(userPatch,{
@@ -485,8 +575,8 @@ async function resetOneUser(uid,{includeNsnl=true,includeArena=true}={}){
   let rtdbResults=[];
   if(includeArena){
    rtdbResults=await Promise.allSettled([
-    rtdbSet(rtdbRef(rtdb,`sa_async_players/${uid}`),{uid,deviceUid:uid,name,rp:1000,color:"#ffffff",orn:"moon",items:[],updatedAt:Date.now(),arenaResetVersion:Math.max(0,Number(oldUser.arenaResetVersion)||0)+1}),
-    rtdbSet(rtdbRef(rtdb,`async_builds/${uid}`),{uid,deviceUid:uid,name,rp:1000,color:"#ffffff",orn:"moon",items:[],updatedAt:Date.now(),arenaResetVersion:Math.max(0,Number(oldUser.arenaResetVersion)||0)+1})
+    rtdbSet(rtdbRef(rtdb,`sa_async_players/${uid}`),{uid,deviceUid:uid,name,rp:0,color:"#ffffff",orn:"moon",items:[],updatedAt:Date.now(),arenaResetVersion:Math.max(0,Number(oldUser.arenaResetVersion)||0)+1}),
+    rtdbSet(rtdbRef(rtdb,`async_builds/${uid}`),{uid,deviceUid:uid,name,rp:0,color:"#ffffff",orn:"moon",items:[],updatedAt:Date.now(),arenaResetVersion:Math.max(0,Number(oldUser.arenaResetVersion)||0)+1})
    ]);
   }
   const rtdbFailed=rtdbResults.filter(x=>x.status==="rejected").length;
